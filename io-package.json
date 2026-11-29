@@ -7,8 +7,21 @@
       "help": true
     },
     "nogit": true,
-    "version": "4.1.2",
+    "version": "4.2.0",
     "news": {
+      "4.2.0": {
+        "en": "Updated the ioBroker testing dependency to 6.3.4.\nAdded automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.",
+        "de": "ioBroker-Testabhängigkeit auf 6.3.4 aktualisiert.\nAutomatisches Linux-BlueZ-Pairing für konfigurierte Ladegeräte hinzugefügt, auch nach einer Konfigurationswiederherstellung. Zugehörige Pairings werden beim Löschen entfernt.",
+        "ru": "Тестовая зависимость ioBroker обновлена до версии 6.3.4.\nДобавлено автоматическое сопряжение Linux BlueZ для настроенных зарядных устройств, в том числе после восстановления конфигурации; сопряжение удаляется при удалении зарядного устройства.",
+        "pt": "Dependência de testes do ioBroker atualizada para 6.3.4.\nAdicionado emparelhamento automático Linux BlueZ para carregadores configurados, inclusive após a restauração da configuração; o emparelhamento é removido ao excluir o carregador.",
+        "nl": "De ioBroker-testafhankelijkheid is bijgewerkt naar 6.3.4.\nAutomatische Linux BlueZ-koppeling toegevoegd voor geconfigureerde laadstations, ook na herstel van de configuratie; de koppeling wordt verwijderd wanneer het laadstation wordt verwijderd.",
+        "fr": "Dépendance de test ioBroker mise à jour vers la version 6.3.4.\nAjout de l’appairage automatique Linux BlueZ pour les chargeurs configurés, y compris après restauration de la configuration ; l’appairage est supprimé lorsque le chargeur est supprimé.",
+        "it": "Dipendenza di test ioBroker aggiornata alla versione 6.3.4.\nAggiunto l’abbinamento automatico Linux BlueZ per i caricabatterie configurati, anche dopo il ripristino della configurazione; l’abbinamento viene rimosso quando il caricabatterie viene eliminato.",
+        "es": "Dependencia de pruebas de ioBroker actualizada a la versión 6.3.4.\nAñadido el emparejamiento automático de Linux BlueZ para los cargadores configurados, también después de restaurar la configuración; el emparejamiento se elimina al borrar el cargador.",
+        "pl": "Zaktualizowano zależność testową ioBroker do wersji 6.3.4.\nDodano automatyczne parowanie Linux BlueZ dla skonfigurowanych ładowarek, również po przywróceniu konfiguracji; parowanie jest usuwane po usunięciu ładowarki.",
+        "uk": "Тестову залежність ioBroker оновлено до версії 6.3.4.\nДодано автоматичне сполучення Linux BlueZ для налаштованих зарядних пристроїв, зокрема після відновлення конфігурації; сполучення видаляється після видалення зарядного пристрою.",
+        "zh-cn": "已将 ioBroker 测试依赖项更新至 6.3.4。\n为已配置的充电器添加了 Linux BlueZ 自动配对（包括配置恢复后）；删除充电器时会移除相应配对。"
+      },
       "4.1.2": {
         "en": "Migrated Easee Cloud login settings to central Credentials; existing users must re-enter them once.\nRaised the minimum supported Admin version to 8.3.15.",
         "de": "Easee Cloud-Logins auf Central Credentials migriert; alte Nutzer müssen sie erneut eingeben.\nAdmin-Mindestversion auf 8.3.15 erhöht.",
@@ -86,19 +99,6 @@
         "pl": "Dodano możliwość zmiany nazwy ładowarki poprzez zapisywny stan `<chargerId>.name`.\nWymieniono ikonę adaptera.\nDodano punkt danych tokena autoryzacji, który jest usuwany po rozpoczęciu ładowania i ustawiany po sesji, z oddzielnym punktem danych o nazwie właściciela.",
         "uk": "Додана можливість змінювати ім'я зарядного пристрою через стан `<chargerId>.name`, який можна записати.\nЗамінено значок адаптера.\nДодано точку даних токена авторизації, який очищається під час початку зарядки та встановлюється після сеансу, з окремим пунктом даних імені власника.",
         "zh-cn": "增加了通过可写的 `<chargerId>.name`状态更改充电器名称的功能。\n已更换适配器图标。\n添加了授权令牌数据点，该数据点在开始充电时清除，并在会话结束后设置，并带有单独的所有者姓名数据点。"
-      },
-      "3.1.0": {
-        "en": "Corrected cable-lock status reporting and improved the reliability of charger status updates.\nAdded a readable and adjustable permanent cable-lock setting, kept separate from the actual cable-lock status.\nImproved recovery of live charger updates after connection interruptions while retaining regular status updates when live updates are disabled.",
-        "de": "Die Meldung zum Kabelverriegelungsstatus wurde korrigiert und die Aktualisierung des Ladestatus zuverlässiger gemacht.\nEine lesbare und änderbare Einstellung für die dauerhafte Kabelverriegelung wurde ergänzt; sie ist vom tatsächlichen Verriegelungsstatus getrennt.\nDie Wiederherstellung der Live-Aktualisierungen nach Verbindungsunterbrechungen wurde verbessert. Regelmäßige Statusaktualisierungen bleiben auch bei deaktivierten Live-Aktualisierungen verfügbar.",
-        "ru": "Исправлены отчеты о состоянии кабельных замков и повышена надежность обновлений состояния зарядного устройства.\nДобавлена читаемая и регулируемая настройка постоянной блокировки кабеля, которая не зависит от фактического состояния кабельной блокировки.\nУлучшено восстановление обновлений зарядного устройства в реальном времени после прерывания соединения с сохранением регулярных обновлений состояния, когда обновления в реальном времени отключены.",
-        "pt": "Corrigiu o relatório de trava do cabo e melhorou a confiabilidade do carregador.\nFoi adicionada uma trava permanente legível e ajustável, separada do status real da trava.\nRecuperação aprimorada do carregador ativo após interrupções na conexão, mantendo atualizações de status regulares quando desativadas.",
-        "nl": "De statusrapportage van de kabelvergrendeling is gecorrigeerd en de betrouwbaarheid van de updates van de laderstatus verbeterd.\nEen leesbare en instelbare permanente kabelvergrendelingsinstelling toegevoegd, gescheiden van de werkelijke status van het kabelslot.\nVerbeterd herstel van live updates van de oplader na onderbrekingen van de verbinding, met behoud van regelmatige statusupdates wanneer live-updates zijn uitgeschakeld.",
-        "fr": "Correction des rapports d'état des câbles et amélioration de la fiabilité des mises à jour du chargeur.\nAjout d'un réglage de verrouillage permanent lisible et ajustable, distinct de l'état réel du câble.\nAmélioration de la restauration des mises à jour du chargeur après une interruption de connexion, tout en conservant les mises à jour régulières.",
-        "it": "Corrette le segnalazioni dello stato di blocco del cavo e migliorata l'affidabilità degli aggiornamenti dello stato della wallbox.\nAggiunta un'impostazione leggibile e modificabile per il blocco permanente del cavo, distinta dallo stato effettivo del blocco.\nMigliorato il ripristino degli aggiornamenti in tempo reale della wallbox dopo interruzioni della connessione, mantenendo gli aggiornamenti periodici dello stato quando quelli in tempo reale sono disattivati.",
-        "es": "Se corrigió el estado del bloqueo de los cables y se mejoró la fiabilidad de los cargadores.\nAñadió un ajuste de bloqueo permanente de cables legible y ajustable, separado del estado real de bloqueo de cables.\nMejora de la recuperación de las actualizaciones del cargador en vivo tras interrupciones de la conexión y conservación de las actualizaciones regulares cuando están desactivadas",
-        "pl": "Poprawiono raportowanie stanu blokady kabla i poprawiono niezawodność aktualizacji stanu ładowarki.\nDodano czytelne i regulowane ustawienie stałej blokady kabla, oddzielone od rzeczywistego stanu blokady kabla.\nUlepszone odzyskiwanie aktualizacji ładowarki na żywo po przerwach w połączeniu przy zachowaniu regularnych aktualizacji statusu, gdy aktualizacje na żywo są wyłączone.",
-        "uk": "Виправлено повідомлення про стан блокування кабелю та покращено надійність оновлення статусу зарядного пристрою.\nДодано читабельне та регульоване постійне налаштування блокування кабелю, відокремлене від фактичного статусу блокування кабелю.\nПокращено відновлення оновлень живого зарядного пристрою після переривання підключення, зберігаючи регулярні оновлення статусу, коли оновлення в реальному часі вимкнено.",
-        "zh-cn": "更正了电缆锁定状态报告，提高了充电器状态更新的可靠性。\n增加了可读且可调节的永久电缆锁定设置，与实际的电缆锁定状态分开。\n改善了连接中断后带电充电器更新的恢复，同时在禁用实时更新时保持定期状态更新。"
       }
     },
     "titleLang": {

@@ -106,7 +106,7 @@ This adapter would not have been possible without the great work of @Newan (http
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 4.2.0 (2026-11-29)
 - (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
 - (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
 
@@ -124,10 +124,6 @@ This adapter would not have been possible without the great work of @Newan (http
 ### 4.0.1 (2026-11-15)
 - (Voodoo2man) Fixed repository-checker findings and improved automatic Bluetooth binding selection, timer cleanup, and bounded shutdown handling (up to 10 seconds).
 - (Voodoo2man) Limited the displayed charging power to two decimal places in the Device Manager card.
-
-### 4.0.0 (2026-11-10)
-- (Voodoo2man) Added optional local Bluetooth connectivity alongside Cloud, with charger discovery and setup through the Device Manager.
-- (Voodoo2man) Improved Cloud status and session updates, charger controls, and Bluetooth charger configuration saving.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

@@ -1,4 +1,8 @@
 # Older changes
+## 4.0.0 (2026-11-10)
+- (Voodoo2man) Added optional local Bluetooth connectivity alongside Cloud, with charger discovery and setup through the Device Manager.
+- (Voodoo2man) Improved Cloud status and session updates, charger controls, and Bluetooth charger configuration saving.
+
 ## 3.2.0 (2026-11-07)
 - (Voodoo2man) Added the ability to change the charger name through the writable `<chargerId>.name` state.
 - (Voodoo2man) Replaced the adapter icon.
