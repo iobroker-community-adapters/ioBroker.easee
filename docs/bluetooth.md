@@ -60,6 +60,16 @@ disabled. If the adapter cannot connect, check the serial number and PIN, make
 sure another phone or adapter is not using the charger, and verify that the
 ioBroker host can use Bluetooth.
 
+On Linux with the BlueZ D-Bus binding, the adapter automatically requests
+operating-system-level pairing for a configured charger before its first BLE
+hello exchange. This pairing is separate from the Easee Bluetooth PIN entered in
+the adapter settings and is limited to the charger whose advertised name exactly
+matches its configured serial number. The adapter re-establishes the bond when a
+restored charger configuration first connects; the operating-system bond itself
+is not included in an ioBroker backup. When using BlueZ D-Bus, removing a
+charger from the configuration also removes its matching BlueZ bond when BlueZ
+exposes it as paired. Automatic pairing is not available with Raw HCI.
+
 On Linux, **Automatic** is the recommended connection setting. It uses
 BlueZ D-Bus and falls back to **Raw HCI** if Noble cannot resolve `dbus-next`
 and its HCI backend is available. On macOS and Windows, Automatic selects the

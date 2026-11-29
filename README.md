@@ -103,6 +103,9 @@ This adapter would not have been possible without the great work of @Newan (http
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
+
 ### 4.1.2 (2026-11-28)
 - (Voodoo2man) Migrated Easee Cloud login settings to central Credentials; existing users must re-enter them once.
 - (Voodoo2man) Raised the minimum supported Admin version to 8.3.15.
