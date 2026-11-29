@@ -120,9 +120,11 @@ export function resolveNobleBinding(
 const CHANNELS = Object.keys(BLUETOOTH_CHARACTERISTICS) as BluetoothChannel[];
 const CHARACTERISTIC_UUIDS = Object.values(BLUETOOTH_CHARACTERISTICS);
 const BLUEZ_SERVICE = "org.bluez";
+const BLUEZ_ADAPTER_INTERFACE = "org.bluez.Adapter1";
 const BLUEZ_DEVICE_INTERFACE = "org.bluez.Device1";
 const BLUEZ_OBJECT_MANAGER_INTERFACE = "org.freedesktop.DBus.ObjectManager";
 const BLUEZ_PAIR_TIMEOUT_MS = 30_000;
+const BLUEZ_BOND_REMOVAL_TIMEOUT_MS = 30_000;
 const CHARACTERISTIC_DISCOVERY_RETRY_QUIET_WINDOW_MS = 250;
 const EASEE_MANUFACTURER_ID = 3118;
 const CLIENT_CHARACTERISTIC_CONFIGURATION_UUIDS = new Set([
@@ -281,7 +283,7 @@ function unwrapDbusValue(value: unknown): unknown {
 }
 
 /**
- * Pairs the connected BlueZ device after an authenticated-write error.
+ * Pairs the connected BlueZ device before its first authenticated hello write.
  *
  * @param address The BlueZ device address associated with the connected peripheral.
  * @param timers Adapter-owned timer API.
@@ -314,17 +316,21 @@ export async function pairBluezDevice(
       Record<string, Record<string, unknown>>
     >;
     const normalizedAddress = address.toUpperCase();
-    const devicePath = Object.entries(objects).find(([, interfaces]) => {
+    const deviceEntry = Object.entries(objects).find(([, interfaces]) => {
       const properties = interfaces[BLUEZ_DEVICE_INTERFACE];
       return (
         String(unwrapDbusValue(properties?.Address)).toUpperCase() ===
         normalizedAddress
       );
-    })?.[0];
-    if (!devicePath) {
+    });
+    if (!deviceEntry) {
       throw new Error(
         "BlueZ Device1 entry for the connected charger was not found",
       );
+    }
+    const [devicePath, interfaces] = deviceEntry;
+    if (unwrapDbusValue(interfaces[BLUEZ_DEVICE_INTERFACE]?.Paired) === true) {
+      return;
     }
     const deviceObject = await bus.getProxyObject(BLUEZ_SERVICE, devicePath);
     const device = deviceObject.getInterface(BLUEZ_DEVICE_INTERFACE);
@@ -356,6 +362,100 @@ export async function pairBluezDevice(
   }
 }
 
+/** Removes only a paired BlueZ device whose remote name exactly matches its configured serial. */
+export async function removeBluezBondBySerial(
+  serial: string,
+  timers: BluetoothTimerApi,
+  timeoutMs = BLUEZ_BOND_REMOVAL_TIMEOUT_MS,
+  busFactory: () => MessageBus = systemBus,
+  scannerClosed?: AbortSignal,
+): Promise<void> {
+  validateTimeoutMs(timeoutMs, "BlueZ bond removal timeout");
+  if (!/^[A-Za-z0-9_-]+$/.test(serial)) {
+    throw new Error("Invalid configured charger serial");
+  }
+  if (scannerClosed?.aborted) {
+    throw new Error("BLE scanner is closed");
+  }
+  const bus = busFactory();
+  bus.on("error", () => undefined);
+  const timeoutMessage = `BlueZ bond removal timed out after ${timeoutMs} ms`;
+  const operation = (async () => {
+    const root = await bus.getProxyObject(BLUEZ_SERVICE, "/");
+    const objectManager = root.getInterface(BLUEZ_OBJECT_MANAGER_INTERFACE);
+    const objects = (await objectManager.GetManagedObjects()) as Record<
+      string,
+      Record<string, Record<string, unknown>>
+    >;
+    const matches = Object.entries(objects).filter(([, interfaces]) => {
+      const properties = interfaces[BLUEZ_DEVICE_INTERFACE];
+      return (
+        unwrapDbusValue(properties?.Name) === serial &&
+        unwrapDbusValue(properties?.Paired) === true
+      );
+    });
+    if (matches.length === 0) {
+      return;
+    }
+    if (matches.length !== 1) {
+      throw new Error(
+        "Multiple paired BlueZ devices match the configured charger",
+      );
+    }
+
+    const [devicePath, interfaces] = matches[0];
+    const properties = interfaces[BLUEZ_DEVICE_INTERFACE];
+    const address = unwrapDbusValue(properties?.Address);
+    if (
+      typeof address !== "string" ||
+      !/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(address)
+    ) {
+      throw new Error("The matching BlueZ device has an invalid address");
+    }
+    const pathMatch =
+      /^\/org\/bluez\/([^/]+)\/(dev_[0-9A-F]{2}(?:_[0-9A-F]{2}){5})$/i.exec(
+        devicePath,
+      );
+    if (
+      !pathMatch ||
+      pathMatch[2].toUpperCase() !==
+        `DEV_${address.toUpperCase().replace(/:/g, "_")}`
+    ) {
+      throw new Error("The matching BlueZ device path is invalid");
+    }
+
+    const adapterPath = `/org/bluez/${pathMatch[1]}`;
+    const adapterObject = await bus.getProxyObject(BLUEZ_SERVICE, adapterPath);
+    const adapter = adapterObject.getInterface(BLUEZ_ADAPTER_INTERFACE);
+    if (scannerClosed?.aborted) {
+      throw new Error("BLE scanner is closed");
+    }
+    await adapter.RemoveDevice(devicePath);
+  })();
+
+  try {
+    await withTimeout(
+      operation,
+      timeoutMs,
+      timeoutMessage,
+      timers,
+      scannerClosed,
+      "BLE scanner is closed",
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === timeoutMessage) {
+      throw error;
+    }
+    throw new Error("BlueZ bond removal failed", { cause: error });
+  } finally {
+    try {
+      bus.disconnect();
+    } catch {
+      // BlueZ may already have closed the system-bus connection.
+    }
+  }
+}
+
 function canNobleResolveDependency(moduleName: string): boolean {
   try {
     const noblePackagePath = requireFromAdapter.resolve(
@@ -374,6 +474,36 @@ function canNobleResolveDbusDependency(): boolean {
 
 function canNobleResolveHciDependency(): boolean {
   return canNobleResolveDependency("@stoprocent/bluetooth-hci-socket");
+}
+
+/** Removes a configured charger's bond only when this runtime would use BlueZ. */
+export async function removeConfiguredBluezBond(
+  serial: string,
+  configuredBinding: string | undefined,
+  timers: BluetoothTimerApi,
+  busFactory: () => MessageBus = systemBus,
+): Promise<void> {
+  if (process.platform !== "linux") {
+    return;
+  }
+  const selectedBinding = resolveNobleBinding(
+    process.platform,
+    configuredBinding,
+  );
+  const automaticHciFallback =
+    selectedBinding === "dbus" &&
+    !canNobleResolveDbusDependency() &&
+    canNobleResolveHciDependency();
+  if (
+    resolveNobleBinding(
+      process.platform,
+      configuredBinding,
+      automaticHciFallback,
+    ) !== "dbus"
+  ) {
+    return;
+  }
+  await removeBluezBondBySerial(serial, timers, undefined, busFactory);
 }
 
 function loadDefaultNoble(binding?: NobleBinding): Promise<Noble> {

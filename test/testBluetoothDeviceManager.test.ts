@@ -112,6 +112,7 @@ function createHarness(initialConfig: Record<string, unknown> = {}): {
     ...initialConfig,
   };
   adapter.bluetoothConfigMutation = Promise.resolve();
+  adapter.removeBluetoothBond = sinon.stub().resolves();
   adapter.encrypt = sinon
     .stub()
     .callsFake(
@@ -475,6 +476,39 @@ describe("Bluetooth charger Device Manager", () => {
     expect(adapter.getConfiguredBluetoothChargers()).to.deep.equal([]);
   });
 
+  it("unpairs only serials removed from the configured charger list", async () => {
+    const chargers = [
+      {
+        serialNumber: "EMX123456",
+        pin: "easee:v1:encrypted-31323334",
+        name: "First",
+      },
+      {
+        serialNumber: "EMX654321",
+        pin: "easee:v1:encrypted-35363738",
+        name: "Last",
+      },
+    ];
+    const { adapter } = createHarness({ bluetoothChargerList: chargers });
+
+    await adapter.removeBluetoothCharger("EMX123456");
+    await adapter.editBluetoothCharger("EMX654321", {
+      serialNumber: "EMX654321",
+      name: "Renamed",
+    });
+
+    expect(
+      adapter.removeBluetoothBond.calledOnceWithExactly("EMX123456"),
+    ).to.equal(true);
+
+    await adapter.resetBluetoothChargerConfiguration();
+
+    expect(adapter.removeBluetoothBond.calledTwice).to.equal(true);
+    expect(adapter.removeBluetoothBond.secondCall.args).to.deep.equal([
+      "EMX654321",
+    ]);
+  });
+
   it("persists removal of either charger from a two-item list", async () => {
     const chargers = [
       {
@@ -828,5 +862,6 @@ describe("Bluetooth charger Device Manager", () => {
       "Bluetooth charger is not configured",
     );
     expect(adapter.setForeignObjectAsync.called).to.equal(false);
+    expect(adapter.removeBluetoothBond.called).to.equal(false);
   });
 });

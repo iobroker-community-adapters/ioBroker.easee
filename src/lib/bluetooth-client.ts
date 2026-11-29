@@ -784,6 +784,16 @@ export class BluetoothClient {
       }
     };
 
+    const pair = connection.link.pair;
+    const pairedBeforeHello =
+      channel === "hello" &&
+      !connection.pairAttempted &&
+      connection.pairingAllowed &&
+      pair !== undefined;
+    if (pairedBeforeHello && pair) {
+      await this.pairConnection(connection, pair);
+    }
+
     try {
       await write(1);
     } catch (error) {
@@ -796,7 +806,10 @@ export class BluetoothClient {
           { error, fields: { channel } },
         );
       }
-      const pair = connection.link.pair;
+      if (pairedBeforeHello && authenticationFailure) {
+        await write(2);
+        return;
+      }
       if (
         connection.pairAttempted ||
         !connection.pairingAllowed ||
@@ -820,37 +833,44 @@ export class BluetoothClient {
         }
         throw error;
       }
-      connection.pairAttempted = true;
-      this.pauseNotificationTimeout(connection);
-      const pairingStartedAt = bluetoothDiagnosticNow();
+      await this.pairConnection(connection, pair);
+      await write(2);
+    }
+  }
+
+  private async pairConnection(
+    connection: DeviceConnection,
+    pair: NonNullable<BluetoothLink["pair"]>,
+  ): Promise<void> {
+    connection.pairAttempted = true;
+    this.pauseNotificationTimeout(connection);
+    const pairingStartedAt = bluetoothDiagnosticNow();
+    logBluetoothDiagnostic(
+      this.diagnosticLogger,
+      "security.pairing",
+      "started",
+    );
+    try {
+      await pair.call(connection.link);
       logBluetoothDiagnostic(
         this.diagnosticLogger,
         "security.pairing",
-        "started",
+        "completed",
+        { durationMs: bluetoothDiagnosticNow() - pairingStartedAt },
       );
-      try {
-        await pair.call(connection.link);
-        logBluetoothDiagnostic(
-          this.diagnosticLogger,
-          "security.pairing",
-          "completed",
-          { durationMs: bluetoothDiagnosticNow() - pairingStartedAt },
-        );
-      } catch (pairingError) {
-        logBluetoothDiagnostic(
-          this.diagnosticLogger,
-          "security.pairing",
-          "failed",
-          {
-            durationMs: bluetoothDiagnosticNow() - pairingStartedAt,
-            error: pairingError,
-          },
-        );
-        throw pairingError;
-      } finally {
-        this.resumeNotificationTimeout(connection);
-      }
-      await write(2);
+    } catch (pairingError) {
+      logBluetoothDiagnostic(
+        this.diagnosticLogger,
+        "security.pairing",
+        "failed",
+        {
+          durationMs: bluetoothDiagnosticNow() - pairingStartedAt,
+          error: pairingError,
+        },
+      );
+      throw pairingError;
+    } finally {
+      this.resumeNotificationTimeout(connection);
     }
   }
 

@@ -39,7 +39,10 @@ import type {
   BluetoothStatusEvent,
 } from "./lib/bluetooth-client.ts";
 import type { BluetoothCommand } from "./lib/bluetooth-protocol.ts";
-import { createNobleBluetoothScanner } from "./lib/noble-bluetooth-transport.ts";
+import {
+  createNobleBluetoothScanner,
+  removeConfiguredBluezBond,
+} from "./lib/noble-bluetooth-transport.ts";
 import { mapBluetoothPoll } from "./lib/bluetooth-mapping.ts";
 import {
   BluetoothConfigurationError,
@@ -667,8 +670,24 @@ class Easee extends Adapter {
   async resetBluetoothChargerConfiguration(): Promise<void> {
     const mutation = this.bluetoothConfigMutation.then(async () => {
       const persisted = await this.getBluetoothInstanceObject();
+      const serials = new Set<string>();
+      const configured = persisted.native.bluetoothChargerList;
+      if (Array.isArray(configured)) {
+        for (const item of configured) {
+          if (!isRecord(item) || typeof item.serialNumber !== "string") {
+            continue;
+          }
+          const serial = item.serialNumber.trim();
+          if (/^[A-Za-z0-9_-]+$/.test(serial)) {
+            serials.add(serial);
+          }
+        }
+      }
       const native = { bluetoothChargerList: [] };
       await this.updateBluetoothNativeConfiguration(native, native, persisted);
+      for (const serial of serials) {
+        await this.removeBluetoothBond(serial);
+      }
       this.config.bluetoothChargerList = [];
       this.configuredBluetoothChargers = [];
     });
@@ -760,6 +779,12 @@ class Easee extends Adapter {
       const chargers = parseBluetoothChargersAllowEmpty(
         update(currentChargers),
       );
+      const retainedSerials = new Set(
+        chargers.map((charger) => charger.serialNumber),
+      );
+      const removedSerials = currentChargers
+        .map((charger) => charger.serialNumber)
+        .filter((serial) => !retainedSerials.has(serial));
       const canonical = {
         bluetoothChargerList:
           this.encryptBluetoothChargerConfiguration(chargers),
@@ -769,9 +794,30 @@ class Easee extends Adapter {
         canonical,
         persisted,
       );
+      for (const serial of removedSerials) {
+        await this.removeBluetoothBond(serial);
+      }
     });
     this.bluetoothConfigMutation = mutation.catch(() => undefined);
     return mutation;
+  }
+
+  private async removeBluetoothBond(serial: string): Promise<void> {
+    const timers: BluetoothTimerApi = {
+      setTimeout: (callback, timeoutMs) => this.setTimeout(callback, timeoutMs),
+      clearTimeout: (timer) => this.clearTimeout(timer),
+    };
+    try {
+      await removeConfiguredBluezBond(
+        serial,
+        this.config.bluetoothBinding,
+        timers,
+      );
+    } catch {
+      this.log.warn(
+        "Could not remove a Bluetooth bond after its charger was removed from configuration.",
+      );
+    }
   }
 
   /**

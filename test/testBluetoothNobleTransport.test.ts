@@ -22,6 +22,8 @@ import {
   ensureNobleDbusDependency,
   NobleBluetoothScanner as AdapterNobleBluetoothScanner,
   pairBluezDevice,
+  removeBluezBondBySerial,
+  removeConfiguredBluezBond,
   resolveNobleBinding,
 } from "../src/lib/noble-bluetooth-transport.ts";
 import { MAX_NODE_TIMEOUT_MS } from "../src/lib/timeout.ts";
@@ -383,6 +385,7 @@ function scanner(
 function fakeBluezBus(
   pair: () => Promise<void>,
   counters: { pairCalls: number; disconnects: number },
+  paired = false,
 ): MessageBus {
   const devicePath = "/org/bluez/hci0/dev_58_BF_25_22_05_3A";
   const bus = {
@@ -397,6 +400,7 @@ function fakeBluezBus(
                     [devicePath]: {
                       "org.bluez.Device1": {
                         Address: { value: "58:BF:25:22:05:3A" },
+                        Paired: { value: paired },
                       },
                     },
                   }),
@@ -411,6 +415,38 @@ function fakeBluezBus(
               }),
             },
       ),
+    disconnect: () => counters.disconnects++,
+  };
+  return bus as unknown as MessageBus;
+}
+
+function fakeBluezRemovalBus(
+  properties: Record<string, unknown>,
+  counters: { removedPaths: string[]; disconnects: number },
+): MessageBus {
+  const devicePath = "/org/bluez/hci0/dev_58_BF_25_22_05_3A";
+  const bus = {
+    on: () => bus,
+    getProxyObject: (_service: string, path: string) => {
+      if (path === "/") {
+        return Promise.resolve({
+          getInterface: () => ({
+            GetManagedObjects: () =>
+              Promise.resolve({
+                [devicePath]: { "org.bluez.Device1": properties },
+              }),
+          }),
+        });
+      }
+      return Promise.resolve({
+        getInterface: () => ({
+          RemoveDevice: (removedPath: string) => {
+            counters.removedPaths.push(removedPath);
+            return Promise.resolve();
+          },
+        }),
+      });
+    },
     disconnect: () => counters.disconnects++,
   };
   return bus as unknown as MessageBus;
@@ -447,6 +483,15 @@ describe("BlueZ pairing", () => {
     await pairBluezDevice("58:BF:25:22:05:3A", testTimers, 100, busFactory);
 
     expect(counters).to.deep.equal({ pairCalls: 1, disconnects: 1 });
+  });
+
+  it("does not call Pair again for an existing BlueZ bond", async () => {
+    const counters = { pairCalls: 0, disconnects: 0 };
+    const busFactory = (): MessageBus =>
+      fakeBluezBus(() => Promise.resolve(), counters, true);
+    await pairBluezDevice("58:BF:25:22:05:3A", testTimers, 100, busFactory);
+
+    expect(counters).to.deep.equal({ pairCalls: 0, disconnects: 1 });
   });
 
   it("does not open D-Bus when pairing is already cancelled", async () => {
@@ -634,6 +679,62 @@ describe("BlueZ pairing", () => {
     expect(scheduledPairingTimers).to.equal(1);
     expect(clearedPairingTimers).to.equal(scheduledPairingTimers);
     expect(pairingTimers.size).to.equal(0);
+  });
+});
+
+describe("BlueZ bond removal", () => {
+  it("removes only the exact configured charger bond via Adapter1", async () => {
+    const counters = { removedPaths: [] as string[], disconnects: 0 };
+    const busFactory = (): MessageBus =>
+      fakeBluezRemovalBus(
+        {
+          Name: { value: "EMX12345" },
+          Paired: { value: true },
+          Address: { value: "58:BF:25:22:05:3A" },
+        },
+        counters,
+      );
+
+    await removeBluezBondBySerial("EMX12345", testTimers, 100, busFactory);
+
+    expect(counters).to.deep.equal({
+      removedPaths: ["/org/bluez/hci0/dev_58_BF_25_22_05_3A"],
+      disconnects: 1,
+    });
+  });
+
+  it("does not remove an unpaired or differently named BlueZ device", async () => {
+    for (const properties of [
+      {
+        Name: { value: "EMX99999" },
+        Paired: { value: true },
+        Address: { value: "58:BF:25:22:05:3A" },
+      },
+      {
+        Name: { value: "EMX12345" },
+        Paired: { value: false },
+        Address: { value: "58:BF:25:22:05:3A" },
+      },
+    ]) {
+      const counters = { removedPaths: [] as string[], disconnects: 0 };
+      await removeBluezBondBySerial("EMX12345", testTimers, 100, () =>
+        fakeBluezRemovalBus(properties, counters),
+      );
+      expect(counters).to.deep.equal({ removedPaths: [], disconnects: 1 });
+    }
+  });
+
+  it("does not open D-Bus for non-BlueZ bindings", async () => {
+    let busFactoryCalls = 0;
+    const busFactory = (): MessageBus => {
+      busFactoryCalls++;
+      throw new Error("D-Bus must not be opened");
+    };
+
+    await removeConfiguredBluezBond("EMX12345", "hci", testTimers, busFactory);
+    await removeConfiguredBluezBond("EMX12345", "mac", testTimers, busFactory);
+
+    expect(busFactoryCalls).to.equal(0);
   });
 });
 

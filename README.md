@@ -43,14 +43,17 @@ PIN (not your Easee account password), then save the settings and restart the
 adapter. An optional name is only an ioBroker label. The PIN is stored
 encrypted in the adapter configuration.
 
-The charger must be in Bluetooth range and available for a local connection.
-The **Advanced Bluetooth functions** tab shows Bluetooth status and
-connection method and offers an optional manual search. Search results do not configure chargers or
-replace the required serial number and PIN. Bluetooth mode does not provide
-Cloud-only information such as site prices, session history, or authorization
-token details. Only datapoints supported by the selected connection mode are
-exposed; unsupported adapter-created datapoints are removed after switching
-modes. For setup, compatibility, and troubleshooting, see the
+Bluetooth must be enabled on the device running ioBroker, and ioBroker must be
+allowed to use its Bluetooth adapter. The **Advanced Bluetooth functions** tab
+shows Bluetooth status and offers an optional search for nearby Easee chargers.
+A search result confirms that a device was detected, but does not guarantee a
+connection or configure the charger; enter its serial number and Bluetooth PIN
+in the Device Manager. If connection fails, check the range and charger
+availability, and close other Bluetooth clients. Bluetooth mode does not
+provide Cloud-only information such as site prices, session history, or
+authorization token details. Only datapoints supported by the selected
+connection mode are exposed; unsupported adapter-created datapoints are removed
+after switching modes. For setup, compatibility, and troubleshooting, see the
 [Bluetooth guide](./docs/bluetooth.md).
 
 ### Charger status and controls
@@ -105,6 +108,7 @@ This adapter would not have been possible without the great work of @Newan (http
 -->
 ### **WORK IN PROGRESS**
 - (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
+- (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
 
 ### 4.1.2 (2026-11-28)
 - (Voodoo2man) Migrated Easee Cloud login settings to central Credentials; existing users must re-enter them once.

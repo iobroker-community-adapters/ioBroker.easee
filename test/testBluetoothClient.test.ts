@@ -86,6 +86,7 @@ function decryptRequest(data: Buffer, key: Buffer): Record<string, unknown> {
 
 class FakeLink implements BluetoothLink {
   readonly writes: { channel: string; data: Buffer }[] = [];
+  readonly events: string[] = [];
   disconnectCount = 0;
   pairCalls = 0;
   pairFailure?: Error;
@@ -117,6 +118,7 @@ class FakeLink implements BluetoothLink {
     if (supportsPairing) {
       this.pair = () => {
         this.pairCalls++;
+        this.events.push("pair");
         return new Promise((resolve, reject) => {
           setTimeout(() => {
             if (this.pairFailure) {
@@ -136,6 +138,7 @@ class FakeLink implements BluetoothLink {
   }
 
   write(channel: string, data: Buffer): Promise<void> {
+    this.events.push(`write:${channel}`);
     this.writes.push({ channel, data: Buffer.from(data) });
     const authenticationWriteFailure = this.authenticationWriteFailures.shift();
     if (authenticationWriteFailure) {
@@ -814,7 +817,7 @@ describe("Bluetooth client boundary", () => {
     await instance.stop();
   });
 
-  it("pairs once after an ATT authentication error and retries the write", async () => {
+  it("pairs a restored configured charger before its first hello write", async () => {
     const scanner = new FakeScanner();
     scanner.link.authenticationWriteFailures.push(
       new Error("ATT Insufficient Authentication (0x05)"),
@@ -825,6 +828,9 @@ describe("Bluetooth client boundary", () => {
     await instance.start();
 
     expect(scanner.link.pairCalls).to.equal(1);
+    expect(scanner.link.events.indexOf("pair")).to.be.lessThan(
+      scanner.link.events.indexOf("write:hello"),
+    );
     expect(
       scanner.link.writes.filter((write) => write.channel === "hello"),
     ).to.have.length(3);
@@ -912,7 +918,7 @@ describe("Bluetooth client boundary", () => {
     expect(scanner.link.pairCalls).to.equal(1);
     expect(
       scanner.link.writes.filter((write) => write.channel === "hello"),
-    ).to.have.length(1);
+    ).to.have.length(0);
     expect(
       statuses.find((event) => event.status === "connecting" && event.error)
         ?.error?.message,
@@ -931,7 +937,7 @@ describe("Bluetooth client boundary", () => {
     await instance.stop();
   });
 
-  it("does not pair after a non-authentication write error", async () => {
+  it("pairs before hello even if the write later fails for another reason", async () => {
     const scanner = new FakeScanner();
     scanner.link.authenticationWriteFailures.push(
       new Error("GATT write failed: Operation not permitted"),
@@ -940,7 +946,10 @@ describe("Bluetooth client boundary", () => {
 
     await instance.start();
 
-    expect(scanner.link.pairCalls).to.equal(0);
+    expect(scanner.link.pairCalls).to.equal(1);
+    expect(scanner.link.events.indexOf("pair")).to.be.lessThan(
+      scanner.link.events.indexOf("write:hello"),
+    );
     expect(
       scanner.link.writes.filter((write) => write.channel === "hello"),
     ).to.have.length(1);
