@@ -47,18 +47,25 @@ configuration remains usable; you do not need to re-enter stored PINs.
 
 ## Bluetooth status and search
 
-The **Advanced Bluetooth functions** tab shows whether Bluetooth is available
-and whether a search can start. Manual search is optional; use **Search for nearby Easee
-chargers** to look for nearby devices. A search runs for up to 30 seconds.
-Results show detected names, identifiers and diagnostic details, but are only
+The **Advanced Bluetooth functions** tab shows whether the host Bluetooth
+adapter is available, the selected connection method, and whether a search can
+start. Make sure Bluetooth is enabled on the device running ioBroker and that
+ioBroker can access it. Manual search is optional; use **Search for nearby Easee
+chargers** to look for nearby devices. A search runs for up to 30 seconds. Its
+results show detected names, identifiers and diagnostic details, but are only
 suggestions: they are not added automatically and do not replace the charger ID
-or PIN entered on the **Connection** tab.
+or PIN entered on the **Connection** tab. Finding an advertisement confirms
+that the host can detect the charger; it does not guarantee that a connection
+can be established. Likewise, an adapter state of `poweredOn` only reports that
+the host Bluetooth adapter is on.
 
 If a charger is not found, check that it is powered, in range, and available for
 Bluetooth. A missing search result does not necessarily mean Bluetooth is
-disabled. If the adapter cannot connect, check the serial number and PIN, make
-sure another phone or adapter is not using the charger, and verify that the
-ioBroker host can use Bluetooth.
+disabled; also check the host's Bluetooth permissions and, for Linux or Docker,
+access to the host Bluetooth adapter. If the adapter finds the charger but
+cannot connect, verify the configured serial number and PIN, and make sure
+another phone or adapter is not already using the charger. A charger may allow
+only one local connection at a time.
 
 On Linux with the BlueZ D-Bus binding, the adapter automatically requests
 operating-system-level pairing for a configured charger before its first BLE
