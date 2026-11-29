@@ -104,6 +104,7 @@ This adapter would not have been possible without the great work of @Newan (http
   ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
 - (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
 
 ### 4.1.2 (2026-11-28)
