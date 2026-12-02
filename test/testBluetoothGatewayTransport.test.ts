@@ -564,6 +564,8 @@ describe("ble-gateway Bluetooth transport", () => {
           address: "aa:bb:cc:dd:ee:01",
           discoverTimeoutMs: 15000,
           connectTimeoutMs: 15000,
+          // the HELLO in one write, as on the Raw HCI binding
+          mtu: 333,
         },
       ]);
       expect(link).not.to.have.property("pair");
@@ -778,6 +780,37 @@ describe("ble-gateway Bluetooth transport", () => {
         },
       } as unknown as ioBroker.Message);
       expect(listener.called).to.equal(false);
+    });
+
+    it("listens without a CCCD when the gateway reports none", async () => {
+      const harness = await createHarness();
+      const link = await connectCharger(harness);
+      const characteristic = BLUETOOTH_CHARACTERISTICS.state.replace(/-/g, "");
+      harness.gateway.handlers.set("gattSubscribe", (message) =>
+        message.passive
+          ? { ok: true }
+          : {
+              error: `ATT error 0x0a (attribute not found) on ${characteristic}`,
+            },
+      );
+      const listener = sinon.stub();
+
+      await link.subscribe("state", listener);
+
+      expect(harness.gateway.commands("gattSubscribe")).to.deep.equal([
+        { connectionId: "c1", characteristic, service: SERVICE },
+        { connectionId: "c1", characteristic, service: SERVICE, passive: true },
+      ]);
+      harness.client.handleMessage({
+        command: "gattNotify",
+        message: {
+          connectionId: "c1",
+          service: SERVICE,
+          characteristic,
+          data: "01",
+        },
+      } as unknown as ioBroker.Message);
+      expect(listener.calledOnce).to.equal(true);
     });
 
     it("propagates gateway write errors", async () => {

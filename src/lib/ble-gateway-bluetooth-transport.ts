@@ -28,19 +28,19 @@
 //   need a pairing command (with Secure Connections and stored keys).
 // - MTU. The first HELLO write is 330 bytes, so it fits one ATT write only with
 //   an ATT MTU of at least 333. The adapter's own Raw HCI binding requests 333
-//   (noble-hci-mtu-workaround.ts). The gateway connects with Noble's default
-//   request of 256, does not report the negotiated MTU, and its Noble takes the
-//   charger's MTU instead of the smaller of both values. Then the HELLO is
-//   either sent as a long write (charger MTU <= 256; a charger that rejects
-//   prepared writes makes the gateway time out instead of reporting the ATT
-//   error) or as one PDU larger than the negotiated MTU (charger MTU > 256),
-//   which a charger may reject. This transport cannot fix either from outside;
-//   ble-gateway would have to pass `{ mtu: 333 }` to Noble's connect, report
-//   the MTU, and fail rejected long writes.
-// - CCCD. ble-gateway always enables notifications by writing the CCCD
-//   descriptor and offers no descriptor access. If a charger firmware exposes
-//   no CCCD, the subscription fails here (the adapter's Raw HCI binding then
-//   listens passively instead), and the connect attempt fails with that error.
+//   (noble-hci-mtu-workaround.ts), and so does this transport
+//   (`gattConnect { mtu: 333 }`). ble-gateway 0.2.0 and newer uses the smaller
+//   of 333 and the charger's MTU and reports it; with less than 333 the HELLO
+//   goes out as a long write (prepared writes), and a charger that rejects
+//   those fails the write at once with its ATT error. Older gateways ignore the
+//   request: they connect with Noble's default of 256 and take the charger's MTU
+//   even when it is larger, so the HELLO may go out as one PDU larger than the
+//   link allows, and a rejected long write only times out.
+// - CCCD. A subscription writes the CCCD descriptor. If a charger firmware
+//   exposes none, ble-gateway 0.2.0 and newer rejects that with "attribute not
+//   found", and the link then listens without one (`passive`), as the adapter's
+//   Raw HCI binding does. Older gateways only time out there, and the connect
+//   attempt fails with that error.
 
 import type {
   BleGatewayClient,
@@ -104,6 +104,11 @@ const CONNECT_RETRY_DELAY_MS = 500;
 const CONNECT_RETRY_WITHIN_MS = 20_000;
 // The gateway forwards every advertisement; one per device and second is plenty.
 const DISCOVERY_PACKET_INTERVAL_MS = 1000;
+// ATT MTU for the 330-byte HELLO in one write (3 bytes ATT header), as the
+// Raw HCI binding requests it.
+const REQUESTED_ATT_MTU = 333;
+// What ble-gateway (0.2.0+) answers when a characteristic has no CCCD.
+const ATTRIBUTE_NOT_FOUND_ERROR = /attribute (?:could not be found|not found)/i;
 
 const SERVICE_UUID = normalizeUuid(BLUETOOTH_SERVICE_UUID);
 const CHANNELS = Object.keys(BLUETOOTH_CHARACTERISTICS) as BluetoothChannel[];
@@ -301,20 +306,42 @@ class BleGatewayBluetoothLink implements BluetoothLink {
         }
       };
       this.listeners.set(channel, deliver);
+      let mode = "subscribed";
       try {
-        await this.connection.subscribe(
-          characteristic.uuid,
-          deliver,
-          characteristic.serviceUuid,
-        );
+        try {
+          await this.connection.subscribe(
+            characteristic.uuid,
+            deliver,
+            characteristic.serviceUuid,
+          );
+        } catch (error) {
+          if (!ATTRIBUTE_NOT_FOUND_ERROR.test(errorText(error))) {
+            throw error;
+          }
+          // No CCCD: listen without one, as the Raw HCI binding does.
+          logBluetoothDiagnostic(
+            this.diagnosticLogger,
+            "transport.cccd_discovery",
+            "completed",
+            {
+              durationMs: bluetoothDiagnosticNow() - startedAt,
+              fields: { channel, cccdPresent: false },
+            },
+          );
+          await this.connection.subscribe(characteristic.uuid, deliver, {
+            service: characteristic.serviceUuid,
+            passive: true,
+          });
+          mode = "passive";
+        }
       } catch (error) {
         if (this.listeners.get(channel) === deliver) {
           this.listeners.delete(channel);
         }
-        // The gateway writes the CCCD and has no CCCD-less mode; do not
-        // pretend notifications work when it could not enable them.
+        // Do not pretend notifications work when the gateway could not
+        // enable them.
         throw new Error(
-          `BLE ${channel} notification subscription through ble-gateway failed: ${errorText(error)}. ble-gateway always enables notifications through the CCCD descriptor; a charger firmware without one cannot be used through ble-gateway.`,
+          `BLE ${channel} notification subscription through ble-gateway failed: ${errorText(error)}. ble-gateway enables notifications through the CCCD descriptor; for a charger firmware without one it needs version 0.2.0 or newer.`,
           { cause: error },
         );
       }
@@ -324,7 +351,7 @@ class BleGatewayBluetoothLink implements BluetoothLink {
         "completed",
         {
           durationMs: bluetoothDiagnosticNow() - startedAt,
-          fields: { channel, mode: "subscribed" },
+          fields: { channel, mode },
         },
       );
     } catch (error) {
@@ -849,7 +876,11 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
           "completed",
           {
             durationMs: bluetoothDiagnosticNow() - linkStartedAt,
-            fields: { characteristics: connection.characteristics.length },
+            fields: {
+              characteristics: connection.characteristics.length,
+              // 23 from gateways before 0.2.0, which do not report it
+              mtu: connection.mtu,
+            },
           },
         );
       } catch (error) {
@@ -948,6 +979,7 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
     const connecting = this.client.gattConnect(address, {
       discoverTimeoutMs: this.discoverTimeoutMs,
       connectTimeoutMs: this.connectTimeoutMs,
+      mtu: REQUESTED_ATT_MTU,
     });
     // The gateway cannot cancel a running connect. If the scanner closes
     // meanwhile, close the late connection as soon as it arrives.
