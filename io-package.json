@@ -175,6 +175,7 @@
   "native": {
     "connectionMode": "cloud",
     "bluetoothBinding": "auto",
+    "gatewayInstance": "ble-gateway.0",
     "username": "+49",
     "client_secret": "",
     "credentialId": "",

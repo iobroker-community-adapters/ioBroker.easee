@@ -50,6 +50,9 @@ interface AdminConfigItem {
   timeout?: number;
   credentialType?: string;
   disableCreation?: boolean;
+  adapter?: string;
+  default?: string;
+  options?: { label: string; value: string }[];
   items?: Record<string, AdminConfigItem>;
 }
 
@@ -317,6 +320,7 @@ describe("manual Bluetooth search", () => {
     expect(advanced.hidden).to.equal("data.connectionMode !== 'bluetooth'");
     expect(Object.keys(advancedItems)).to.deep.equal([
       "bluetoothBinding",
+      "gatewayInstance",
       "_bluetoothAdapterStatusLabel",
       "_bluetoothAdapterStatus",
       "_bluetoothSearchReadinessLabel",
@@ -335,6 +339,16 @@ describe("manual Bluetooth search", () => {
     );
     expect(advancedItems.bluetoothBinding.label).to.equal(
       "Bluetooth connection method",
+    );
+    expect(advancedItems.bluetoothBinding.default).to.equal("auto");
+    expect(
+      advancedItems.bluetoothBinding.options?.map((option) => option.value),
+    ).to.deep.equal(["auto", "dbus", "hci", "gateway"]);
+    expect(advancedItems.gatewayInstance.type).to.equal("instance");
+    expect(advancedItems.gatewayInstance.adapter).to.equal("ble-gateway");
+    expect(advancedItems.gatewayInstance.default).to.equal("ble-gateway.0");
+    expect(advancedItems.gatewayInstance.hidden).to.equal(
+      "data.connectionMode !== 'bluetooth' || data.bluetoothBinding !== 'gateway'",
     );
     expect(advancedItems._bluetoothAdapterStatus.oid).to.equal(
       "info.bluetoothAdapterStateDisplay",
@@ -388,6 +402,11 @@ describe("manual Bluetooth search", () => {
       "Automatic (recommended)",
       "System Bluetooth service (Linux)",
       "Direct adapter access (advanced)",
+      "Via ble-gateway adapter",
+      "BLE gateway instance",
+      "The ble-gateway instance that owns the Bluetooth controller and connects to the chargers. See the Bluetooth guide for its limits.",
+      "The ble-gateway instance is running.",
+      "The ble-gateway instance is not running.",
       "The local Bluetooth adapter is ready.",
       "Bluetooth is turned off.",
       "Bluetooth access is not allowed.",

@@ -1066,6 +1066,32 @@ describe("Bluetooth client boundary", () => {
     await instance.stop();
   });
 
+  it("gives exhausted chargers new attempts on request", async () => {
+    const scanner = new FakeScanner();
+    scanner.discoveryFailures = 3;
+    const instance = new BluetoothClient(
+      [{ serial: "EMX12345", pin: "1234", name: "Garage charger" }],
+      scanner,
+    );
+
+    await instance.start();
+    await instance.reconnect();
+    await instance.reconnect();
+    expect(instance.hasReconnectAttemptsRemaining()).to.equal(false);
+
+    // E.g. the ble-gateway instance owning the controller runs again.
+    instance.resetReconnectAttempts();
+    expect(instance.hasReconnectAttemptsRemaining()).to.equal(true);
+    await instance.reconnect();
+
+    expect(scanner.discoveryCalls).to.equal(4);
+    await instance.poll("EMX12345");
+    // A connected charger keeps its state.
+    instance.resetReconnectAttempts();
+    expect(instance.hasReconnectAttemptsRemaining()).to.equal(false);
+    await instance.stop();
+  });
+
   it("resets the attempt limit after a successful connection", async () => {
     const scanner = new FakeScanner();
     scanner.connectFailure = new Error("initial connection failure");
