@@ -1,5 +1,4 @@
 import { createRequire } from "node:module";
-import hciStatusMessage from "@stoprocent/noble/lib/hci-status-message.js";
 import type {
   Characteristic,
   DisconnectReason,
@@ -7,8 +6,8 @@ import type {
   Peripheral,
   Service,
 } from "@stoprocent/noble";
-import { systemBus } from "dbus-next";
-import type { MessageBus } from "dbus-next";
+import type HciStatusMessage from "@stoprocent/noble/lib/hci-status-message.js";
+import type * as DbusNext from "dbus-next";
 import {
   BLUETOOTH_CHARACTERISTICS,
   BLUETOOTH_SERVICE_UUID,
@@ -36,6 +35,7 @@ import type {
 } from "./bluetooth-transport.ts";
 import { validateTimeoutMs } from "./timeout.ts";
 
+type MessageBus = DbusNext.MessageBus;
 type NobleFactory = (binding?: NobleBinding) => Promise<Noble>;
 type NobleBluetoothScannerInterfaces = BluetoothScanner &
   BluetoothAdapterStatusProvider;
@@ -65,6 +65,21 @@ type NobleWithDbusBindingsInternals = Noble & {
 
 const NOBLE_BINDINGS = new Set(["hci", "dbus", "mac", "win"]);
 const requireFromAdapter = createRequire(__filename);
+
+// Noble and dbus-next are loaded on first use only, so importing this module
+// loads neither. The ble-gateway transport shares the adapter's Bluetooth code
+// but must not load Noble, dbus-next or the HCI socket.
+function systemBus(): MessageBus {
+  const dbus = requireFromAdapter("dbus-next") as typeof DbusNext;
+  return dbus.systemBus();
+}
+
+function hciStatusMessage(reason: number): string {
+  const describe = requireFromAdapter(
+    "@stoprocent/noble/lib/hci-status-message.js",
+  ) as typeof HciStatusMessage;
+  return describe(reason);
+}
 
 /**
  * Ensures the Noble package itself can resolve its optional D-Bus peer.
