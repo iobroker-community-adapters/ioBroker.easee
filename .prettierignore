@@ -1,2 +1,4 @@
 package.json
 package-lock.json
+# Copied unchanged from ioBroker.ble-gateway; keeps the upstream formatting
+src/lib/ble-gateway-client.ts
