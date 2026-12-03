@@ -56,6 +56,17 @@ connection mode are exposed; unsupported adapter-created datapoints are removed
 after switching modes. For setup, compatibility, and troubleshooting, see the
 [Bluetooth guide](./docs/bluetooth.md).
 
+If other adapters on the same host also use Bluetooth, the adapter can share
+the controller through the
+[ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter instead
+of opening it itself: select **Via ble-gateway adapter** as the Bluetooth
+connection method on the **Advanced Bluetooth functions** tab and choose the
+gateway instance. **Automatic** never selects the gateway. The gateway has no
+pairing command. For the first handshake message the adapter needs ble-gateway
+0.2.0 or newer (ATT MTU request, ATT errors, notifications without CCCD); see
+[Bluetooth through ble-gateway](./docs/bluetooth.md#bluetooth-through-ble-gateway)
+for what this means for Easee chargers.
+
 ### Charger status and controls
 
 `<chargerId>.status.chargerOpMode` shows the current charging state. The Admin
@@ -106,6 +117,9 @@ This adapter would not have been possible without the great work of @Newan (http
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Added "Via ble-gateway adapter" as a Bluetooth connection method: the adapter shares the Bluetooth controller through a ble-gateway instance and then loads neither Noble nor dbus-next. Automatic does not select it.
+
 ### 4.2.0 (2026-11-29)
 - (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
 - (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.

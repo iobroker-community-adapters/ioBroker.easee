@@ -33,6 +33,7 @@ import type {
   BluetoothScanner,
   BluetoothTimerApi,
 } from "./lib/bluetooth-transport.ts";
+import { withBluetoothTeardownTimeout } from "./lib/bluetooth-transport.ts";
 import type {
   BluetoothClientOptions,
   BluetoothDeviceConfig,
@@ -43,6 +44,14 @@ import {
   createNobleBluetoothScanner,
   removeConfiguredBluezBond,
 } from "./lib/noble-bluetooth-transport.ts";
+import { BleGatewayClient } from "./lib/ble-gateway-client.ts";
+import {
+  BLE_GATEWAY_SETUP_TIMEOUT_MS,
+  BleGatewayBluetoothScanner,
+  isBleGatewayBinding,
+  resolveBleGatewayInstance,
+} from "./lib/ble-gateway-bluetooth-transport.ts";
+import type { BluetoothDiagnosticLogger } from "./lib/bluetooth-diagnostics.ts";
 import { mapBluetoothPoll } from "./lib/bluetooth-mapping.ts";
 import {
   BluetoothConfigurationError,
@@ -533,6 +542,9 @@ class Easee extends Adapter {
   bluetoothScanner: (BluetoothScanner & BluetoothAdapterStatusProvider) | null =
     null;
   bluetoothAdapterStateUnsubscribe: (() => void) | null = null;
+  /** Set only while the Bluetooth connection method is ble-gateway. */
+  bleGatewayClient: BleGatewayClient | null = null;
+  bleGatewayScanner: BleGatewayBluetoothScanner | null = null;
   bluetoothAdapterStateWrite: Promise<void> = Promise.resolve();
   bluetoothSearchReadinessWrite: Promise<void> = Promise.resolve();
   private lastBluetoothAdapterState: BluetoothAdapterState | null = null;
@@ -803,6 +815,11 @@ class Easee extends Adapter {
   }
 
   private async removeBluetoothBond(serial: string): Promise<void> {
+    if (isBleGatewayBinding(this.config.bluetoothBinding)) {
+      // ble-gateway creates no operating-system bonds, and dbus-next must not
+      // be loaded while the gateway is the Bluetooth connection method.
+      return;
+    }
     const timers: BluetoothTimerApi = {
       setTimeout: (callback, timeoutMs) => this.setTimeout(callback, timeoutMs),
       clearTimeout: (timer) => this.clearTimeout(timer),
@@ -1379,12 +1396,16 @@ class Easee extends Adapter {
           this.setTimeout(callback, timeoutMs),
         clearTimeout: (timer) => this.clearTimeout(timer),
       };
-      const scanner = await createNobleBluetoothScanner(
-        undefined,
-        this.config.bluetoothBinding,
-        diagnosticLogger,
-        bluetoothTimers,
-      );
+      // "gateway" is only used when selected explicitly; "auto" keeps
+      // choosing a Noble binding.
+      const scanner = isBleGatewayBinding(this.config.bluetoothBinding)
+        ? await this.createBleGatewayScanner(diagnosticLogger, bluetoothTimers)
+        : await createNobleBluetoothScanner(
+            undefined,
+            this.config.bluetoothBinding,
+            diagnosticLogger,
+            bluetoothTimers,
+          );
       if (this.unloading) {
         await scanner
           .close()
@@ -1395,7 +1416,12 @@ class Easee extends Adapter {
           );
         return;
       }
-      this.log.debug(`Using Noble Bluetooth binding: ${scanner.getBinding()}.`);
+      if (!(scanner instanceof BleGatewayBluetoothScanner)) {
+        // The gateway transport logs its instance when it is created.
+        this.log.debug(
+          `Using Noble Bluetooth binding: ${scanner.getBinding()}.`,
+        );
+      }
       this.bluetoothScanner = scanner;
       this.bluetoothAdapterStateUnsubscribe = scanner.onAdapterStateChange(
         (state) => this.updateBluetoothAdapterState(state),
@@ -1423,6 +1449,10 @@ class Easee extends Adapter {
       const options: BluetoothClientOptions = {
         diagnosticLogger,
         onStatus: (event) => this.handleBluetoothStatus(event),
+        // The gateway runs the connects of all its clients one after the other.
+        ...(scanner instanceof BleGatewayBluetoothScanner
+          ? { setupTimeoutMs: BLE_GATEWAY_SETUP_TIMEOUT_MS }
+          : {}),
       };
       this.bluetoothClient = new BluetoothClient(
         devices,
@@ -1465,6 +1495,72 @@ class Easee extends Adapter {
     }
   }
 
+  /**
+   * Creates the ble-gateway transport: the gateway instance owns the
+   * Bluetooth controller, so this adapter loads neither Noble nor dbus-next.
+   *
+   * @param diagnosticLogger Receives sanitized BLE phase diagnostics.
+   * @param timers Adapter-owned timer API.
+   */
+  private async createBleGatewayScanner(
+    diagnosticLogger: BluetoothDiagnosticLogger,
+    timers: BluetoothTimerApi,
+  ): Promise<BleGatewayBluetoothScanner> {
+    const gateway = resolveBleGatewayInstance(this.config.gatewayInstance);
+    const client = new BleGatewayClient(this, gateway);
+    const scanner = new BleGatewayBluetoothScanner(
+      client,
+      this,
+      gateway,
+      timers,
+      diagnosticLogger,
+    );
+    // Wired into message, stateChange and unload before the first request.
+    this.bleGatewayClient = client;
+    this.bleGatewayScanner = scanner;
+    scanner.onAdapterStateChange((state) => {
+      if (state === "poweredOn") {
+        this.handleBleGatewayRunning(gateway);
+      }
+    });
+    await scanner.init();
+    if (scanner.isGatewayRunning()) {
+      this.log.info(`Using Bluetooth through ${gateway}.`);
+    } else {
+      this.log.warn(
+        `Using Bluetooth through ${gateway}, but it is not running; chargers connect once it runs.`,
+      );
+    }
+    return scanner;
+  }
+
+  /**
+   * The gateway is running again (after it was stopped or restarted itself):
+   * chargers that used up their connection attempts meanwhile get new ones.
+   *
+   * @param gateway The ble-gateway instance id.
+   */
+  private handleBleGatewayRunning(gateway: string): void {
+    const client = this.bluetoothClient;
+    if (this.unloading || !this.bluetoothStartupComplete || !client) {
+      return;
+    }
+    if ([...this.bluetoothConnections.values()].every(Boolean)) {
+      return;
+    }
+    this.log.info(
+      `${gateway} is running again; reconnecting the Bluetooth chargers.`,
+    );
+    client.resetReconnectAttempts();
+    this.bluetoothReconnectDelay = 10000;
+    if (this.bluetoothReconnectTimer) {
+      // Replace a long back-off delay from while the gateway was down.
+      this.clearTimeout(this.bluetoothReconnectTimer);
+      this.bluetoothReconnectTimer = null;
+    }
+    this.scheduleBluetoothReconnect();
+  }
+
   updateBluetoothAdapterState(state: BluetoothAdapterState): void {
     this.bluetoothAdapterStateWrite = this.bluetoothAdapterStateWrite
       .then(async () => {
@@ -1498,6 +1594,17 @@ class Easee extends Adapter {
   private getBluetoothAdapterStateDisplay(
     state: BluetoothAdapterState,
   ): string {
+    if (this.bleGatewayScanner) {
+      // Through ble-gateway the state only says whether the gateway runs.
+      switch (state) {
+        case "poweredOn":
+          return I18n.t("The ble-gateway instance is running.");
+        case "unknown":
+          return I18n.t("Bluetooth status is unknown.");
+        default:
+          return I18n.t("The ble-gateway instance is not running.");
+      }
+    }
     switch (state) {
       case "poweredOn":
         return I18n.t("The local Bluetooth adapter is ready.");
@@ -1578,6 +1685,10 @@ class Easee extends Adapter {
   }
 
   onMessage(message: ioBroker.Message): void {
+    // ble-gateway pushes blePacket, gattNotify and gattDisconnected without a callback.
+    if (this.bleGatewayClient?.handleMessage(message)) {
+      return;
+    }
     if (!message?.callback) {
       return;
     }
@@ -1752,7 +1863,9 @@ class Easee extends Adapter {
         return { error: "unavailable" };
       }
       this.log.info(
-        `Starting manual Bluetooth search for the Easee service UUID ${BLUETOOTH_SERVICE_UUID} or manufacturer ID 3118 with an unfiltered advertisement scan; local adapter state is ${this.lastBluetoothAdapterState ?? "unknown"}.`,
+        this.bleGatewayScanner
+          ? `Starting manual Bluetooth search for the Easee service UUID ${BLUETOOTH_SERVICE_UUID} or manufacturer ID 3118 through ${this.bleGatewayScanner.getGatewayInstance()}; it forwards only advertisements matching these filters.`
+          : `Starting manual Bluetooth search for the Easee service UUID ${BLUETOOTH_SERVICE_UUID} or manufacturer ID 3118 with an unfiltered advertisement scan; local adapter state is ${this.lastBluetoothAdapterState ?? "unknown"}.`,
       );
       scanStartedAt = Date.now();
       const scanTask = scanner.discover(
@@ -1805,7 +1918,7 @@ class Easee extends Adapter {
           `Manual Bluetooth search completed in ${Date.now() - (scanStartedAt ?? Date.now())} ms: ${candidates.length} advertisement(s) matched the Easee service UUID or manufacturer ID 3118.`,
         );
         this.log.info(
-          `Unfiltered BLE diagnostics observed ${observedAdvertisementCount} advertisement(s); name/connectability/service UUID/manufacturer signature observations: ${observations.map((observation) => this.sanitizeBluetoothDiagnostic(observation)).join("; ") || "none"}.`,
+          `${this.bleGatewayScanner ? "Filtered ble-gateway" : "Unfiltered BLE"} diagnostics observed ${observedAdvertisementCount} advertisement(s); name/connectability/service UUID/manufacturer signature observations: ${observations.map((observation) => this.sanitizeBluetoothDiagnostic(observation)).join("; ") || "none"}.`,
         );
         await this.writeBluetoothScanResults(
           this.formatBluetoothScanResults(candidates, {
@@ -1860,8 +1973,11 @@ class Easee extends Adapter {
       readonly observations: readonly string[];
     },
   ): string {
+    const observationSource = this.bleGatewayScanner
+      ? `${this.bleGatewayScanner.getGatewayInstance()} forwarded ${diagnostics?.observedAdvertisementCount ?? 0} BLE advertisement(s) matching the Easee service UUID or manufacturer ID 3118.`
+      : `Noble observed ${diagnostics?.observedAdvertisementCount ?? 0} BLE advertisement(s) without a service UUID filter.`;
     const diagnosticSummary = diagnostics
-      ? `\nNoble observed ${diagnostics.observedAdvertisementCount} BLE advertisement(s) without a service UUID filter. Name/connectability/service UUID/manufacturer signature observations: ${diagnostics.observations.join("; ") || "none"}.`
+      ? `\n${observationSource} Name/connectability/service UUID/manufacturer signature observations: ${diagnostics.observations.join("; ") || "none"}.`
       : "";
     if (candidates.length === 0) {
       return `No matching advertisements were found during this scan. This does not establish whether a charger is available.${diagnosticSummary}`;
@@ -2932,6 +3048,20 @@ class Easee extends Adapter {
     ).catch((error) =>
       this.log.warn(`Error stopping Bluetooth client: ${errorMessage(error)}`),
     );
+    // Started after the client stopped accepting work: "unsubscribe all" makes
+    // the gateway drop our subscriptions and GATT connections. Runs in parallel
+    // with the client shutdown, so the whole unload stays bounded.
+    const bleGatewayClient = this.bleGatewayClient;
+    const bleGatewayShutdown = bleGatewayClient
+      ? withBluetoothTeardownTimeout(
+          bleGatewayClient.destroy(),
+          "ble-gateway client shutdown",
+        ).catch((error) =>
+          this.log.warn(
+            `Error stopping the ble-gateway client: ${errorMessage(error)}`,
+          ),
+        )
+      : Promise.resolve();
     const bluetoothStatusShutdown = Promise.resolve(
       this.bluetoothAdapterStateWrite,
     ).catch((error) =>
@@ -2943,6 +3073,7 @@ class Easee extends Adapter {
       signalRShutdown,
       pendingSessionShutdown,
       bluetoothShutdown,
+      bleGatewayShutdown,
       bluetoothStatusShutdown,
       bluetoothReadinessShutdown,
     ])
@@ -2954,6 +3085,8 @@ class Easee extends Adapter {
         this.signalRConnection = null;
         this.bluetoothClient = null;
         this.bluetoothScanner = null;
+        this.bleGatewayClient = null;
+        this.bleGatewayScanner = null;
         this.bluetoothStartupComplete = false;
         this.log.info("Adapter easee cleaned up everything...");
         callback();
@@ -3600,6 +3733,14 @@ class Easee extends Adapter {
 
   //Is called if a subscribed state changes
   onStateChange(id: string, state: ioBroker.State | null | undefined): void {
+    if (this.bleGatewayClient) {
+      // The client helper re-subscribes when the gateway restarts; the scanner
+      // reports the gateway's `alive` state as the Bluetooth adapter state.
+      this.bleGatewayClient.handleStateChange(id, state);
+      if (this.bleGatewayScanner?.handleStateChange(id, state)) {
+        return;
+      }
+    }
     if (state) {
       // The state was changed
       this.log.debug(`state ${id} changed (ack = ${state.ack})`);

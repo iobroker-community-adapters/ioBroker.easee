@@ -272,12 +272,30 @@
                         {
                             "label": "Direct adapter access (advanced)",
                             "value": "hci"
+                        },
+                        {
+                            "label": "Via ble-gateway adapter",
+                            "value": "gateway"
                         }
                     ],
                     "default": "auto",
                     "label": "Bluetooth connection method",
                     "help": "Use Automatic unless you need to choose a connection method. The default works best on most systems. See the Bluetooth guide if a search does not work.",
                     "hidden": "data.connectionMode !== 'bluetooth'"
+                },
+                "gatewayInstance": {
+                    "newLine": true,
+                    "type": "instance",
+                    "adapter": "ble-gateway",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "default": "ble-gateway.0",
+                    "label": "BLE gateway instance",
+                    "help": "The ble-gateway instance that owns the Bluetooth controller and connects to the chargers. See the Bluetooth guide for its limits.",
+                    "hidden": "data.connectionMode !== 'bluetooth' || data.bluetoothBinding !== 'gateway'"
                 },
                 "_bluetoothAdapterStatusLabel": {
                     "newLine": true,

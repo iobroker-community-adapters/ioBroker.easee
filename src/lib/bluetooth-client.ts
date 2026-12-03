@@ -319,6 +319,21 @@ export class BluetoothClient {
     return task;
   }
 
+  /**
+   * Gives every disconnected charger a new attempt budget, e.g. after the
+   * ble-gateway instance that owns the controller is running again.
+   */
+  resetReconnectAttempts(): void {
+    for (const { serial } of this.devices) {
+      if (
+        !this.connections.has(serial) &&
+        !this.attemptingDevices.has(serial)
+      ) {
+        this.connectionAttempts.delete(serial);
+      }
+    }
+  }
+
   /** Returns true if any disconnected charger has not reached its attempt limit. */
   hasReconnectAttemptsRemaining(): boolean {
     return this.devices.some(
