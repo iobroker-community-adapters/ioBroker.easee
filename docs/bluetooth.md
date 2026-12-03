@@ -106,7 +106,9 @@ install and start a ble-gateway instance, then select **Via ble-gateway
 adapter** as the **Bluetooth connection method** on the **Advanced Bluetooth
 functions** tab and choose the **BLE gateway instance** (default
 `ble-gateway.0`). **Automatic** never selects the gateway; it is only used when
-selected explicitly.
+selected explicitly. Use ble-gateway 0.2.0 or newer: older versions lack the
+ATT MTU request, ATT error reporting and notifications without CCCD that the
+first handshake with an Easee charger relies on (see the limits below).
 
 With the gateway selected, the adapter opens no Bluetooth controller itself and
 loads neither Noble nor `dbus-next`. It asks the gateway for advertisements
@@ -120,7 +122,7 @@ connection instead of 15. When the gateway stops, open charger connections are
 reported as lost; when it runs again, chargers that used up their three
 attempts meanwhile get new ones.
 
-Limits of the gateway path (current ble-gateway versions):
+Limits of the gateway path:
 
 - **No pairing.** Easee chargers only accept the vendor characteristics over an
   encrypted Bluetooth link. The gateway has no pairing command, so the adapter
@@ -133,16 +135,20 @@ Limits of the gateway path (current ble-gateway versions):
   that refuses to pair again with a device it has bonded before, cannot be used
   through the gateway; the failure shows up as a gateway timeout while
   notifications are set up or during the first handshake write.
-- **ATT MTU.** The first handshake message is 330 bytes. With **Raw HCI** the
-  adapter requests an ATT MTU of 333 so that it fits one write and reports
-  rejected long writes as errors. The gateway requests Noble's default MTU,
-  does not report the negotiated MTU and does not include that workaround, so
-  depending on the charger the handshake is sent as a long write or as an
-  oversized write. If the charger rejects it, the gateway reports a timeout.
-- **Notifications.** The gateway always enables notifications through the
-  CCCD descriptor and offers no descriptor access. A charger firmware that
-  notifies without exposing a CCCD fails the notification setup through the
-  gateway; with **Raw HCI** the adapter listens without it.
+- **ATT MTU.** The first handshake message is 330 bytes and fits one write
+  only with an ATT MTU of at least 333. As with **Raw HCI**, the adapter
+  requests an ATT MTU of 333 when it asks the gateway to connect. ble-gateway
+  0.2.0 and newer uses the smaller of 333 and the charger's MTU and reports it
+  back; the adapter writes the negotiated MTU to the debug log. With less than
+  333 the handshake is sent as a long write, and if the charger rejects it, the
+  gateway reports the charger's ATT error at once. Older gateways ignore the
+  request, take the charger's MTU unclamped (so the handshake may be sent as
+  an oversized write) and report a rejected write only as a timeout.
+- **Notifications.** A subscription enables notifications through the CCCD
+  descriptor. If a charger firmware exposes none, ble-gateway 0.2.0 and newer
+  reports "attribute not found", and the adapter then listens without it, as
+  it does with **Raw HCI**. Older gateways only time out there, and the
+  connection attempt fails.
 
 These limits have not been tested with a charger. If a charger connects with
 **Raw HCI** but not through the gateway, use Raw HCI and include the debug log

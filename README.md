@@ -61,8 +61,9 @@ the controller through the
 [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter instead
 of opening it itself: select **Via ble-gateway adapter** as the Bluetooth
 connection method on the **Advanced Bluetooth functions** tab and choose the
-gateway instance. **Automatic** never selects the gateway. The gateway cannot
-request pairing, set the ATT MTU or access descriptors; see
+gateway instance. **Automatic** never selects the gateway. The gateway has no
+pairing command. For the first handshake message the adapter needs ble-gateway
+0.2.0 or newer (ATT MTU request, ATT errors, notifications without CCCD); see
 [Bluetooth through ble-gateway](./docs/bluetooth.md#bluetooth-through-ble-gateway)
 for what this means for Easee chargers.
 
