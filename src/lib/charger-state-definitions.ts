@@ -240,6 +240,16 @@ export const chargerStateDefinitions: readonly ChargerStateDefinition[] = [
   },
   {
     category: "status",
+    suffix: "status.unreach",
+    name: "True when the charger is offline or unreachable",
+    type: "boolean",
+    role: "indicator.maintenance.unreach",
+    read: true,
+    write: false,
+    modes: "cloud",
+  },
+  {
+    category: "status",
     suffix: "status.wiFiAPEnabled",
     name: "True if WiFi Access Point is enabled, otherwise false",
     type: "boolean",

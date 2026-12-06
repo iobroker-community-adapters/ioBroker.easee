@@ -40,7 +40,9 @@ States (easee.0.<chargerId>.*):
 - status.chargerOpMode: 0 offline, 1 no car connected, 2 waiting to start, 3 charging, 4 paused or completed,
   5 error, 6 ready to charge, 7 waiting for authentication, 8 ending authentication. status.totalPower (kW),
   status.lifetimeEnergy (kWh), status.energyPerHour (kWh), status.voltage (V), status.outputCurrent,
-  status.reasonForNoCurrent, status.cableLocked, status.isOnline (Cloud), status.authTokenName (who charged last).
+  status.reasonForNoCurrent, status.cableLocked, status.isOnline (Cloud),
+  status.unreach (Cloud; inverse of isOnline, true when offline or unreachable),
+  status.authTokenName (who charged last).
 - config.dynamicChargerCurrent (A): the current limit now, i.e. the charging speed (0 = no charging);
   config.maxChargerCurrent (A): the upper limit; config.isEnabled (false disables the charger); config.phaseMode
   (1 = 1 phase, 2 = auto, 3 = 3 phases); config.ledStripBrightness (0-100 %); config.lockCablePermanently;
