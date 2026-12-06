@@ -4059,6 +4059,11 @@ class Easee extends Adapter {
       .then(async () => {
         await this.setStateAsync(stateId, value, true);
         this.log.debug(`${source} observation written to ${stateId}.`);
+        const onlineStateSuffix = ".status.isOnline";
+        if (stateId.endsWith(onlineStateSuffix) && typeof value === "boolean") {
+          const unreachStateId = `${stateId.slice(0, -onlineStateSuffix.length)}.status.unreach`;
+          await this.setStateAsync(unreachStateId, !value, true);
+        }
         if (chargingStartCharger) {
           await this.writeSessionAuthTokenIfCurrent(
             chargingStartCharger.chargerId,

@@ -1154,7 +1154,7 @@ describe("Easee polling regressions", () => {
     ]);
   });
 
-  it("preserves the last online state when the observation is missing", async () => {
+  it("preserves both Cloud reachability states when the observation is missing", async () => {
     const adapter = createAdapterHarness();
     adapter.setNewStatusToCharger =
       createAdapter.Easee.prototype.setNewStatusToCharger;
@@ -1164,6 +1164,50 @@ describe("Easee polling regressions", () => {
     expect(
       adapter.setStateAsync.calledWith("charger.status.isOnline"),
     ).to.equal(false);
+    expect(adapter.setStateAsync.calledWith("charger.status.unreach")).to.equal(
+      false,
+    );
+  });
+
+  it("writes Cloud unreach as the inverse of REST and SignalR online observations", async () => {
+    const adapter = createAdapterHarness();
+    adapter.setNewStatusToCharger =
+      createAdapter.Easee.prototype.setNewStatusToCharger;
+
+    await adapter.setNewStatusToCharger(
+      { id: "charger", name: "Charger" },
+      { isOnline: true },
+      { isOnline: 100 },
+    );
+    expect(
+      adapter.setStateAsync.calledWithExactly(
+        "charger.status.isOnline",
+        true,
+        true,
+      ),
+    ).to.equal(true);
+    expect(
+      adapter.setStateAsync.calledWithExactly(
+        "charger.status.unreach",
+        false,
+        true,
+      ),
+    ).to.equal(true);
+
+    adapter.setStateAsync.resetHistory();
+    adapter.handleSignalRProductUpdate({
+      id: 250,
+      mid: "charger",
+      dataType: 2,
+      timestamp: new Date(200).toISOString(),
+      value: false,
+    });
+    await Promise.all([...adapter.observedStateWrites.values()]);
+
+    expect(adapter.setStateAsync.args).to.deep.equal([
+      ["charger.status.isOnline", false, true],
+      ["charger.status.unreach", true, true],
+    ]);
   });
 
   it("normalizes SignalR cable-lock events and isolates chargers", async () => {
@@ -1455,6 +1499,30 @@ describe("Easee polling regressions", () => {
     expect(
       adapter.setStateAsync.calledWith("charger.status.cableLocked"),
     ).to.equal(false);
+  });
+
+  it("creates Cloud unreach as a read-only maintenance indicator", async () => {
+    const adapter = createAdapterHarness();
+    const setObjectNotExistsAsync = sinon.stub().resolves();
+    adapter.setObjectNotExistsAsync = setObjectNotExistsAsync;
+    adapter.extendObjectAsync = sinon.stub().resolves();
+    adapter.subscribeStates = sinon.stub();
+
+    await adapter.setAllStatusObjects({ id: "charger", name: "Charger" });
+
+    expect(
+      setObjectNotExistsAsync.calledWith(
+        "charger.status.unreach",
+        sinon.match({
+          common: sinon.match({
+            type: "boolean",
+            role: "indicator.maintenance.unreach",
+            read: true,
+            write: false,
+          }),
+        }),
+      ),
+    ).to.equal(true);
   });
 
   it("creates and clears a read-only authorization token state", async () => {
@@ -2856,6 +2924,7 @@ describe("Easee polling regressions", () => {
         "charger.status.inVoltageT1T4",
         "charger.status.inVoltageT1T5",
         "charger.status.isOnline",
+        "charger.status.unreach",
         "charger.status.wiFiAPEnabled",
         "charger.status.TempMax",
         "charger.config.costPerKWh",
@@ -3013,6 +3082,7 @@ describe("Easee polling regressions", () => {
         "charger.status.authToken",
         "charger.status.authTokenName",
         "charger.status.cableLocked",
+        "charger.status.unreach",
         "charger.status.TempMax",
         "charger.config.costPerKWh",
         "charger.config.smartCharging",
