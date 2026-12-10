@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.4.3",
-    "@iobroker/dm-utils": "^3.2.1",
+    "@iobroker/dm-utils": "^3.2.2",
     "@microsoft/signalr": "^11.0.0",
     "@stoprocent/noble": "^2.8.0",
     "axios": "^1.21.1",
