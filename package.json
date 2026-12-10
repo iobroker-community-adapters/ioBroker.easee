@@ -24,7 +24,7 @@
     "@iobroker/dm-utils": "^3.2.2",
     "@microsoft/signalr": "^11.0.0",
     "@stoprocent/noble": "^2.8.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "dbus-next": "npm:@tanislav000/dbus-next@^0.10.7",
     "tough-cookie": "^6.1.0"
   },
