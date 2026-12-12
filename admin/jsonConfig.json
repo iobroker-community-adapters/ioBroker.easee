@@ -52,6 +52,20 @@
                     "xl": 12,
                     "hidden": "data.connectionMode !== 'bluetooth'"
                 },
+                "bluetoothPollInterval": {
+                    "newLine": true,
+                    "type": "number",
+                    "min": 10,
+                    "max": 86400,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "label": "polltime",
+                    "help": "Poll interval in seconds",
+                    "hidden": "data.connectionMode !== 'bluetooth'"
+                },
                 "_legacyCredentialsWarning": {
                     "newLine": true,
                     "type": "infoBox",
