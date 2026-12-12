@@ -1,4 +1,8 @@
 # Older changes
+## 4.0.1 (2026-11-15)
+- (Voodoo2man) Fixed repository-checker findings and improved automatic Bluetooth binding selection, timer cleanup, and bounded shutdown handling (up to 10 seconds).
+- (Voodoo2man) Limited the displayed charging power to two decimal places in the Device Manager card.
+
 ## 4.0.0 (2026-11-10)
 - (Voodoo2man) Added optional local Bluetooth connectivity alongside Cloud, with charger discovery and setup through the Device Manager.
 - (Voodoo2man) Improved Cloud status and session updates, charger controls, and Bluetooth charger configuration saving.

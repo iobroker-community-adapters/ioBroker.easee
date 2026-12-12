@@ -7,8 +7,21 @@
       "help": true
     },
     "nogit": true,
-    "version": "4.2.0",
+    "version": "4.2.1",
     "news": {
+      "4.2.1": {
+        "en": "Added a Cloud-only indicator for chargers that are offline or unreachable.\nAdded a separate poll interval for Bluetooth mode and report the instance as connected only when all configured chargers are connected.",
+        "de": "Nur Cloud zeigt jetzt an, ob Ladegeräte offline oder unerreichbar sind.\nSeparates Abfrageintervall für den Bluetooth-Modus hinzugefügt und nur gemeldet, wenn alle Ladegeräte angeschlossen sind.",
+        "ru": "Добавлен индикатор «Только облако» для зарядных устройств, которые находятся в автономном режиме или недоступны.\nДобавлен отдельный интервал опроса для режима Bluetooth и сообщение об экземпляре как подключенном только при подключении всех настроенных зарядных устройств.",
+        "pt": "Foi adicionado um indicador Cloud para carregadores offline ou inacessíveis.\nFoi adicionado um intervalo de pesquisa separado para o modo Bluetooth e relatou a conexão somente com todos os carregadores.",
+        "nl": "Een indicator toegevoegd die alleen in de cloud beschikbaar is voor opladers die offline of onbereikbaar zijn.\nEr is een apart poll-interval toegevoegd voor de Bluetooth-modus en vermeld dat het exemplaar alleen als verbonden is wanneer alle geconfigureerde opladers zijn aangesloten.",
+        "fr": "Ajout d'un indicateur cloud pour les chargeurs hors ligne ou injoignables.\nAjout d'un intervalle d'interrogation distinct pour le mode Bluetooth et signalement de l'instance comme étant connectée à tous les chargeurs.",
+        "it": "Aggiunto un indicatore cloud per i caricabatterie offline o irraggiungibili.\nÈ stato aggiunto un intervallo di polling separato per la modalità Bluetooth e solo se tutti i caricabatterie sono connessi.",
+        "es": "Se ha añadido un indicador solo en la nube para los cargadores offline o inalcanzables.\nSe ha añadido un intervalo de sondeo para el modo Bluetooth y se indica que la instancia está conectada solo con todos los cargadores configurados.",
+        "pl": "Dodano wskaźnik tylko w chmurze dla ładowarek, które są offline lub nieosiągalne.\nDodano oddzielny interwał ankiet dla trybu Bluetooth i zgłoś instancję jako podłączoną tylko wtedy, gdy wszystkie skonfigurowane ładowarki są podłączone.",
+        "uk": "Додано індикатор лише у хмарі для зарядних пристроїв, які знаходяться в автономному режимі або недосяжні.\nДодано окремий інтервал опитування для режиму Bluetooth і повідомте про екземпляр як підключений лише тоді, коли підключені всі налаштовані зарядні пристрої.",
+        "zh-cn": "为离线或无法连接的充电器添加了仅限云端的指示灯。\n为蓝牙模式添加了单独的轮询间隔，并且仅在连接了所有配置的充电器时才将实例报告为已连接。"
+      },
       "4.2.0": {
         "en": "Updated the ioBroker testing dependency to 6.3.4.\nAdded automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.",
         "de": "ioBroker-Testabhängigkeit auf 6.3.4 aktualisiert.\nAutomatisches Linux-BlueZ-Pairing für konfigurierte Ladegeräte hinzugefügt, auch nach einer Konfigurationswiederherstellung. Zugehörige Pairings werden beim Löschen entfernt.",
@@ -86,19 +99,6 @@
         "pl": "Dodano opcjonalną lokalną łączność Bluetooth wraz z chmurą, z wykrywaniem i konfiguracją ładowarki za pośrednictwem Menedżera urządzeń.\nPoprawiono aktualizacje stanu i sesji w chmurze, sterowanie ładowarką i zapisywanie konfiguracji ładowarki Bluetooth.",
         "uk": "Додано додаткове локальне підключення Bluetooth поряд із хмарою, з виявленням та налаштуванням зарядного пристрою через диспетчер пристроїв.\nПокращено оновлення стану хмари та сеансів, управління зарядним пристроєм та збереження конфігурації зарядного пристрою Bluetooth.",
         "zh-cn": "除了云端之外，还增加了可选的本地蓝牙连接，可通过设备管理器发现和设置充电器。\n改进了云端状态和会话更新、充电器控制和蓝牙充电器配置保存功能。"
-      },
-      "3.2.0": {
-        "en": "Added the ability to change the charger name through the writable `<chargerId>.name` state.\nReplaced the adapter icon.\nAdded an authorization token datapoint that is cleared when charging starts and set after the session, with a separate owner-name datapoint.",
-        "de": "Der Name der Ladestation kann über den beschreibbaren Datenpunkt `<chargerId>.name` geändert werden.\nDas Adaptersymbol wurde ersetzt.\nEin Datenpunkt für das Autorisierungstoken wurde hinzugefügt. Er wird bei Ladebeginn geleert und nach der Sitzung gesetzt; der Name des Schlüsselinhabers steht in einem separaten Datenpunkt.",
-        "ru": "Добавлена возможность изменения имени зарядного устройства через доступное для записи состояние <chargerId>`.name`.\nЗаменен значок адаптера.\nДобавлена точка данных токена авторизации, которая удаляется при начале оплаты и устанавливается после сеанса с отдельной точкой данных имени владельца.",
-        "pt": "Foi adicionada a opção de mudar o nome do carregador pelo estado gravável `<chargerId>.name.\nTrocou o ícone do adaptador.\nFoi adicionado um ponto de dados de token de autorização que é apagado no início da cobrança e definido após a sessão.",
-        "nl": "De mogelijkheid toegevoegd om de naam van de oplader te wijzigen via de beschrijfbare status `<chargerId>.name`.\nHet adapterpictogram is vervangen.\nEen datapunt met autorisatietoken toegevoegd dat wordt gewist wanneer het opladen wordt gestart en ingesteld na de sessie, met een apart gegevenspunt met de gebruikersnaam.",
-        "fr": "Ajout de la possibilité de changer le nom du chargeur via l'état « <chargerId>.name » inscriptible.\nL'icône de l'adaptateur a été remplacée.\nAjout d'un point d'autorisation qui est effacé au début de la recharge et défini après la session, avec un point de données distinct au nom du propriétaire.",
-        "it": "Aggiunta la possibilità di cambiare il nome del caricatore scrivendo «<chargerId>.name».\nCambiata l'icona adattatore.\nAggiunto un datapoint con token di autorizzazione che viene cancellato all'inizio della ricarica e impostato dopo la sessione",
-        "es": "Se ha añadido la posibilidad de cambiar el nombre del cargador por el estado escribible <chargerId>`.name`.\nSustituyó el icono adaptador.\nSe ha añadido un punto de datos de token de autorización que se borra al iniciar el cobro y se establece tras la sesión, con otro punto de datos con el nombre del propietario.",
-        "pl": "Dodano możliwość zmiany nazwy ładowarki poprzez zapisywny stan `<chargerId>.name`.\nWymieniono ikonę adaptera.\nDodano punkt danych tokena autoryzacji, który jest usuwany po rozpoczęciu ładowania i ustawiany po sesji, z oddzielnym punktem danych o nazwie właściciela.",
-        "uk": "Додана можливість змінювати ім'я зарядного пристрою через стан `<chargerId>.name`, який можна записати.\nЗамінено значок адаптера.\nДодано точку даних токена авторизації, який очищається під час початку зарядки та встановлюється після сеансу, з окремим пунктом даних імені власника.",
-        "zh-cn": "增加了通过可写的 `<chargerId>.name`状态更改充电器名称的功能。\n已更换适配器图标。\n添加了授权令牌数据点，该数据点在开始充电时清除，并在会话结束后设置，并带有单独的所有者姓名数据点。"
       }
     },
     "titleLang": {

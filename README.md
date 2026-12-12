@@ -113,7 +113,7 @@ This adapter would not have been possible without the great work of @Newan (http
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 4.2.1 (2026-12-12)
 - (Voodoo2man) Added a Cloud-only indicator for chargers that are offline or unreachable.
 - (Voodoo2man) Added a separate poll interval for Bluetooth mode and report the instance as connected only when all configured chargers are connected.
 
@@ -131,10 +131,6 @@ This adapter would not have been possible without the great work of @Newan (http
 ### 4.1.0 (2026-11-19)
 - (Voodoo2man) Added online/offline indicators for chargers in the Admin object browser.
 - (Voodoo2man) Improved cleanup of Bluetooth connections that complete while the adapter shuts down.
-
-### 4.0.1 (2026-11-15)
-- (Voodoo2man) Fixed repository-checker findings and improved automatic Bluetooth binding selection, timer cleanup, and bounded shutdown handling (up to 10 seconds).
-- (Voodoo2man) Limited the displayed charging power to two decimal places in the Device Manager card.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
