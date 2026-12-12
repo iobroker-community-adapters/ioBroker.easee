@@ -179,6 +179,7 @@
     "client_secret": "",
     "credentialId": "",
     "polltime": 30,
+    "bluetoothPollInterval": 30,
     "sessionPollMode": "auto",
     "sessionPollInterval": 60,
     "signalR": false,

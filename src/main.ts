@@ -1007,7 +1007,12 @@ class Easee extends Adapter {
   }
 
   configurePollInterval(): void {
-    const configuredInterval = Number(this.config.polltime);
+    const isBluetooth = this.connectionMode === "bluetooth";
+    const configuredInterval = Number(
+      isBluetooth
+        ? (this.config.bluetoothPollInterval ?? 30)
+        : this.config.polltime,
+    );
     if (
       Number.isFinite(configuredInterval) &&
       configuredInterval >= 10 &&
@@ -2054,7 +2059,11 @@ class Easee extends Adapter {
       this.setStateAsync(`${event.serial}.info.bluetoothError`, error, true),
       this.setStateAsync(
         "info.connection",
-        [...this.bluetoothConnections.values()].some(Boolean),
+        this.configuredBluetoothChargers.length > 0 &&
+          this.configuredBluetoothChargers.every(
+            ({ serialNumber }) =>
+              this.bluetoothConnections.get(serialNumber) === true,
+          ),
         true,
       ),
     ]).catch((writeError) => {
