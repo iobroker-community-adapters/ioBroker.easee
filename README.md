@@ -41,7 +41,10 @@ edit, and remove local chargers; Bluetooth mode does not log in to Cloud or
 switch to Cloud automatically. Enter each charger's serial number and Bluetooth
 PIN (not your Easee account password), then save the settings and restart the
 adapter. An optional name is only an ioBroker label. The PIN is stored
-encrypted in the adapter configuration.
+encrypted in the adapter configuration. The Connection tab stores a separate poll
+interval for each connection mode (10 to 86,400 seconds; default: 30 seconds).
+Bluetooth never inherits the Cloud interval; existing Bluetooth installations
+use 30 seconds until a Bluetooth interval is saved.
 
 Bluetooth must be enabled on the device running ioBroker, and ioBroker must be
 allowed to use its Bluetooth adapter. The **Advanced Bluetooth functions** tab
@@ -61,7 +64,9 @@ after switching modes. For setup, compatibility, and troubleshooting, see the
 `<chargerId>.status.chargerOpMode` shows the current charging state. The Admin
 object browser marks chargers online or offline using
 `<chargerId>.status.isOnline` in Cloud mode or
-`<chargerId>.info.bluetoothConnection` in Bluetooth mode. Cloud mode also exposes
+`<chargerId>.info.bluetoothConnection` in Bluetooth mode. The Bluetooth instance
+reports connected (`info.connection`) only when at least one charger is
+configured and all configured chargers are connected. Cloud mode also exposes
 `<chargerId>.status.unreach` as the inverse of `isOnline` (`true` when the charger
 is offline or unreachable).
 
@@ -110,6 +115,7 @@ This adapter would not have been possible without the great work of @Newan (http
 -->
 ### **WORK IN PROGRESS**
 - (Voodoo2man) Added a Cloud-only indicator for chargers that are offline or unreachable.
+- (Voodoo2man) Added a separate poll interval for Bluetooth mode and report the instance as connected only when all configured chargers are connected.
 
 ### 4.2.0 (2026-11-29)
 - (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
