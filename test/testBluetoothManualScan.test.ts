@@ -309,7 +309,12 @@ describe("manual Bluetooth search", () => {
     );
     expect(connectionItems).not.to.have.property("username");
     expect(connectionItems).not.to.have.property("client_secret");
-    expect(connectionItems).to.have.property("polltime");
+    expect(connectionItems.polltime.hidden).to.equal(
+      "data.connectionMode !== 'cloud'",
+    );
+    expect(connectionItems.bluetoothPollInterval.hidden).to.equal(
+      "data.connectionMode !== 'bluetooth'",
+    );
     expect(connectionItems).to.have.property("_bluetoothInfo");
     expect(connectionItems).to.have.property("_bluetoothDeviceManager");
     expect(advanced.type).to.equal("panel");
