@@ -35,12 +35,12 @@
     "@alcalzone/release-script-plugin-license": "^5.2.2",
     "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
     "@iobroker/adapter-dev": "^1.5.0",
-    "@iobroker/eslint-config": "^2.3.4",
+    "@iobroker/ox-config": "0.1.0",
     "@iobroker/testing": "^6.3.4",
     "@tsconfig/node22": "^22.0.7",
     "@types/node": "^22.20.7",
     "@types/tough-cookie": "^4.0.5",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   },
   "main": "build/main.js",
   "files": [
@@ -62,8 +62,9 @@
     "test:integration": "mocha test/integration --exit",
     "test": "npm run test:js && npm run test:package",
     "check": "tsc --noEmit -p tsconfig.check.json",
-    "lint": "eslint -c eslint.config.mjs .",
-    "update-packages": "npx -y npm-check-updates --upgrade"
+    "lint": "oxlint && oxfmt --check",
+    "update-packages": "npx -y npm-check-updates --upgrade",
+    "format": "oxfmt"
   },
   "bugs": {
     "url": "https://github.com/Newan/ioBroker.easee/issues"
