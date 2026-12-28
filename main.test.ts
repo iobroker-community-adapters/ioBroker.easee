@@ -20,7 +20,8 @@ const moduleLoader = Module as unknown as ModuleLoader;
 const originalLoad = moduleLoader._load;
 let nobleScannerFactoryOverride: (() => Promise<unknown>) | undefined;
 let credentialsGetterOverride:
-  ((adapter: unknown, id: string) => Promise<unknown>) | undefined;
+  | ((adapter: unknown, id: string) => Promise<unknown>)
+  | undefined;
 moduleLoader._load = function (
   request: string,
   parent: NodeModule | undefined,

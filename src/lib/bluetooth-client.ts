@@ -41,7 +41,11 @@ export interface BluetoothDeviceConfig {
 }
 
 export type BluetoothConnectionStatus =
-  "scanning" | "connecting" | "connected" | "disconnected" | "stopped";
+  | "scanning"
+  | "connecting"
+  | "connected"
+  | "disconnected"
+  | "stopped";
 
 export interface BluetoothStatusEvent {
   readonly serial: string;
