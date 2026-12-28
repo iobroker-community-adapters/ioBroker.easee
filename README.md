@@ -114,24 +114,27 @@ This adapter would not have been possible without the great work of @Newan (http
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (@Voodoo2man) Migrated development tooling to the shared ioBroker Oxlint and Oxfmt configuration and TypeScript 7.1.
+
 ### 4.2.1 (2026-12-12)
-- (Voodoo2man) Added a Cloud-only indicator for chargers that are offline or unreachable.
-- (Voodoo2man) Added a separate poll interval for Bluetooth mode and report the instance as connected only when all configured chargers are connected.
+- (@Voodoo2man) Added a Cloud-only indicator for chargers that are offline or unreachable.
+- (@Voodoo2man) Added a separate poll interval for Bluetooth mode and report the instance as connected only when all configured chargers are connected.
 
 ### 4.2.0 (2026-11-29)
-- (Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
-- (Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
+- (@Voodoo2man) Updated the ioBroker testing dependency to 6.3.4.
+- (@Voodoo2man) Added automatic Linux BlueZ pairing for configured chargers, including after a configuration restore, and removed their bonds when deleted.
 
 ### 4.1.2 (2026-11-28)
-- (Voodoo2man) Migrated Easee Cloud login settings to central Credentials; existing users must re-enter them once.
-- (Voodoo2man) Raised the minimum supported Admin version to 8.3.15.
+- (@Voodoo2man) Migrated Easee Cloud login settings to central Credentials; existing users must re-enter them once.
+- (@Voodoo2man) Raised the minimum supported Admin version to 8.3.15.
 
 ### 4.1.1 (2026-11-22)
 - (@GermanBluefox) Added the message "help": a description of all messages for AI agents (e.g. pi-agent), and common.supportedMessages.help
 
 ### 4.1.0 (2026-11-19)
-- (Voodoo2man) Added online/offline indicators for chargers in the Admin object browser.
-- (Voodoo2man) Improved cleanup of Bluetooth connections that complete while the adapter shuts down.
+- (@Voodoo2man) Added online/offline indicators for chargers in the Admin object browser.
+- (@Voodoo2man) Improved cleanup of Bluetooth connections that complete while the adapter shuts down.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

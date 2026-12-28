@@ -1,29 +1,29 @@
 # Older changes
 ## 4.0.1 (2026-11-15)
-- (Voodoo2man) Fixed repository-checker findings and improved automatic Bluetooth binding selection, timer cleanup, and bounded shutdown handling (up to 10 seconds).
-- (Voodoo2man) Limited the displayed charging power to two decimal places in the Device Manager card.
+- (@Voodoo2man) Fixed repository-checker findings and improved automatic Bluetooth binding selection, timer cleanup, and bounded shutdown handling (up to 10 seconds).
+- (@Voodoo2man) Limited the displayed charging power to two decimal places in the Device Manager card.
 
 ## 4.0.0 (2026-11-10)
-- (Voodoo2man) Added optional local Bluetooth connectivity alongside Cloud, with charger discovery and setup through the Device Manager.
-- (Voodoo2man) Improved Cloud status and session updates, charger controls, and Bluetooth charger configuration saving.
+- (@Voodoo2man) Added optional local Bluetooth connectivity alongside Cloud, with charger discovery and setup through the Device Manager.
+- (@Voodoo2man) Improved Cloud status and session updates, charger controls, and Bluetooth charger configuration saving.
 
 ## 3.2.0 (2026-11-07)
-- (Voodoo2man) Added the ability to change the charger name through the writable `<chargerId>.name` state.
-- (Voodoo2man) Replaced the adapter icon.
-- (Voodoo2man) Added an authorization token datapoint that is cleared when charging starts and set after the session, with a separate owner-name datapoint.
+- (@Voodoo2man) Added the ability to change the charger name through the writable `<chargerId>.name` state.
+- (@Voodoo2man) Replaced the adapter icon.
+- (@Voodoo2man) Added an authorization token datapoint that is cleared when charging starts and set after the session, with a separate owner-name datapoint.
 
 ## 3.1.0 (2026-11-01)
-- (Voodoo2man) Corrected cable-lock status reporting and improved the reliability of charger status updates.
-- (Voodoo2man) Added a readable and adjustable permanent cable-lock setting, kept separate from the actual cable-lock status.
-- (Voodoo2man) Improved recovery of live charger updates after connection interruptions while retaining regular status updates when live updates are disabled.
+- (@Voodoo2man) Corrected cable-lock status reporting and improved the reliability of charger status updates.
+- (@Voodoo2man) Added a readable and adjustable permanent cable-lock setting, kept separate from the actual cable-lock status.
+- (@Voodoo2man) Improved recovery of live charger updates after connection interruptions while retaining regular status updates when live updates are disabled.
 
 ## 3.0.0 (2026-10-23)
-- (Voodoo2man) Raised the minimum Node.js version to 22.19.0.
+- (@Voodoo2man) Raised the minimum Node.js version to 22.19.0.
 
 ## 2.0.0 (2026-10-18)
-- (Voodoo2man) Improved charger status updates and recovery after connection interruptions, with contributions from @Michaelnorge, @Codibris, and @m1chel87 and earlier compatibility work by @NCIceWolf.
-- (Voodoo2man) Improved circuit-current controls and added configurable session updates across chargers.
-- (Voodoo2man) Added configurable charging costs, including VAT.
+- (@Voodoo2man) Improved charger status updates and recovery after connection interruptions, with contributions from @Michaelnorge, @Codibris, and @m1chel87 and earlier compatibility work by @NCIceWolf.
+- (@Voodoo2man) Improved circuit-current controls and added configurable session updates across chargers.
+- (@Voodoo2man) Added configurable charging costs, including VAT.
 
 ## 2.0.0-alpha.1 (2026-10-17)
 - (mcm1957) Adapter has been migrated into the iobroker-community-adapter-organisation
