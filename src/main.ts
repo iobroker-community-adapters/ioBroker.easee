@@ -3718,8 +3718,8 @@ class Easee extends Adapter {
               return;
             }
             currentState.pendingValues[phase] = state.val;
-            currentState.pendingSequences[phase] = ++this
-              .dynamicCircuitCurrentSequence;
+            currentState.pendingSequences[phase] =
+              ++this.dynamicCircuitCurrentSequence;
             currentState.latestSequences[phase] =
               currentState.pendingSequences[phase] ?? 0;
             if (currentState.timer) {
@@ -4001,7 +4001,8 @@ class Easee extends Adapter {
 
     this.observationVersions.set(stateId, version);
     let chargingStartCharger:
-      { chargerId: string; generation: number } | undefined;
+      | { chargerId: string; generation: number }
+      | undefined;
     let completedSessionLookup:
       | { chargerId: string; sessionStartAt?: number; generation: number }
       | undefined;

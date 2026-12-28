@@ -19,7 +19,17 @@ import type {
 } from "./connection-mode.ts";
 
 type AdminLanguage =
-  "en" | "de" | "ru" | "pt" | "nl" | "fr" | "it" | "es" | "pl" | "uk" | "zh-cn";
+  | "en"
+  | "de"
+  | "ru"
+  | "pt"
+  | "nl"
+  | "fr"
+  | "it"
+  | "es"
+  | "pl"
+  | "uk"
+  | "zh-cn";
 type DeviceManagerTextParameter = string | number | ioBroker.StringOrTranslated;
 
 const adminLanguages: readonly AdminLanguage[] = [
@@ -36,7 +46,8 @@ const adminLanguages: readonly AdminLanguage[] = [
   "zh-cn",
 ];
 let adminLocaleTranslations:
-  Record<AdminLanguage, Record<string, string>> | undefined;
+  | Record<AdminLanguage, Record<string, string>>
+  | undefined;
 
 export function getAdminDirectory(): string {
   const candidates = [
