@@ -21,7 +21,7 @@ Adapter to connect [Easee Wallboxes](https://easee.com/).
 ## Requirements
 
 - Node.js 22.19.0 or newer
-- ioBroker js-controller 7.2.2 or newer
+- ioBroker js-controller 7.2.5 or newer
 - ioBroker Admin 8.3.15 or newer
 
 ## Help
@@ -65,15 +65,14 @@ the controller through the
 [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter instead
 of opening it itself: select **Via ble-gateway adapter** as the Bluetooth
 connection method on the **Advanced Bluetooth functions** tab and choose the
-gateway instance. **Automatic** prefers an enabled gateway on the same host
-and waits if it is temporarily offline; otherwise it uses the usual platform
-binding. With several local gateways, choose the preferred instance while keeping Automatic.
-Compatible gateways can request persistent BlueZ bonding before connecting to
-configured local chargers. For the first handshake message the adapter needs
-ble-gateway 0.2.0 or newer (ATT MTU request, ATT errors, notifications without
-CCCD). If full GATT discovery returns incorrect service assignments or no
-characteristics, use a gateway version containing the encryption-request
-retry fix in [ble-gateway PR #77](https://github.com/ioBroker/ioBroker.ble-gateway/pull/77).
+gateway instance. **Automatic** prefers an enabled gateway with a local
+Bluetooth controller on the same host and waits if it is temporarily offline;
+otherwise it uses the usual platform binding. With several eligible gateways,
+choose the preferred instance while keeping Automatic. Use ble-gateway 0.5.1
+or newer for reliable full GATT discovery. Persistent BlueZ bonding requires
+ble-gateway 0.6.0 or newer with **Enable persistent BLE bonding** (`enableBonding`) switched on
+in the gateway settings (off by default). Busy or unsupported gateway bonding
+does not prevent an ordinary GATT connection attempt.
 See
 [Bluetooth through ble-gateway](./docs/bluetooth.md#bluetooth-through-ble-gateway)
 for what this means for Easee chargers.
@@ -136,7 +135,8 @@ This adapter would not have been possible without the great work of @Newan (http
 - (@Voodoo2man) Avoided failed Bluetooth handshakes by retrying gateway links with an insufficient negotiated MTU.
 - (@GermanBluefox) Added "Via ble-gateway adapter" as a Bluetooth connection method: the adapter shares the Bluetooth controller through a ble-gateway instance and then loads neither Noble nor dbus-next. Automatic now prefers an enabled local gateway.
 - (@Voodoo2man) Improved gateway connection stability, service discovery validation, notification setup, handshake timing and reconnection after gateway restarts.
-- (@Voodoo2man) Added automatic and guided Bluetooth bonding with BlueZ D-Bus and compatible BLE gateways, plus clearer connection diagnostics.
+- (@Voodoo2man) Added automatic and guided Bluetooth bonding with BlueZ D-Bus and compatible BLE gateways, including administrator-group access and clearer connection diagnostics.
+- (@Voodoo2man) Requires js-controller 7.2.5 or newer for authenticated administrator access.
 - (@Voodoo2man) Migrated development tooling to the shared ioBroker Oxlint and Oxfmt configuration and TypeScript 7.1.
 
 ### 4.2.1 (2026-12-12)

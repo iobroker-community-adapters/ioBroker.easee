@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "正在检查蓝牙绑定，请稍候。",
     "Pairing requires an authenticated administrator and confirmation.": "配对需要经过身份验证的管理员及确认。",
     "Bonding requires exactly one saved charger.": "配对要求恰好保存一个充电桩。",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "无法使用持久绑定。请参阅蓝牙指南。",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "持久绑定不可用。对于 BLE 网关，请使用 0.6.0 或更高版本，并在网关设置中启用绑定。请参阅蓝牙指南。",
     "No unique nearby Easee charger matched the saved serial number.": "未找到与已保存序列号匹配的唯一附近 Easee 充电桩。",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "此主机已禁用蓝牙配对。请参阅蓝牙指南。",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "蓝牙配对失败。请参阅蓝牙指南。",

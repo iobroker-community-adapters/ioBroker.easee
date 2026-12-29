@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Vérification de la liaison Bluetooth. Veuillez patienter.",
     "Pairing requires an authenticated administrator and confirmation.": "L’association nécessite un administrateur authentifié et une confirmation.",
     "Bonding requires exactly one saved charger.": "L’association nécessite exactement un chargeur enregistré.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "La liaison persistante est indisponible. Consultez le guide Bluetooth.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "L’appairage persistant est indisponible. Pour la passerelle BLE, utilisez la version 0.6.0 ou ultérieure et activez l’appairage dans ses paramètres. Consultez le guide Bluetooth.",
     "No unique nearby Easee charger matched the saved serial number.": "Aucun chargeur Easee unique à proximité ne correspond au numéro de série enregistré.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Le jumelage Bluetooth est désactivé sur cet hôte. Consultez le guide Bluetooth.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Échec de l’association Bluetooth. Consultez le guide Bluetooth.",

@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Checking Bluetooth bonding. Please wait.",
     "Pairing requires an authenticated administrator and confirmation.": "Pairing requires an authenticated administrator and confirmation.",
     "Bonding requires exactly one saved charger.": "Bonding requires exactly one saved charger.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Persistent bonding is unavailable. Follow the Bluetooth guide.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Persistent bonding is unavailable. For a BLE gateway, use 0.6.0 or newer and enable bonding in its settings. Follow the Bluetooth guide.",
     "No unique nearby Easee charger matched the saved serial number.": "No unique nearby Easee charger matched the saved serial number.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Bluetooth pairing is disabled on this host. See the Bluetooth guide.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Bluetooth bonding failed. Follow the Bluetooth guide.",

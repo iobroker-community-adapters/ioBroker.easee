@@ -69,7 +69,11 @@ only one local connection at a time.
 
 On Linux with the BlueZ D-Bus binding, the adapter automatically requests
 operating-system-level pairing for a configured charger before opening its GATT
-link. A freshly verified, unique saved charger is paired first, its temporary pairing connection is released, and it is rediscovered and connected. Already bonded chargers are not disconnected or paired again. This pairing is separate from the Easee Bluetooth PIN entered in
+link. A freshly verified, unique saved charger is paired first, its temporary pairing connection is released, and it is rediscovered and connected. Already bonded chargers are not disconnected or paired again. If only a
+charger name is available, the adapter attempts normal GATT without initiating
+unverified pairing. When several BlueZ controllers know a charger, the
+controller selected by Noble is used; otherwise only an unambiguous active
+or bonded entry is accepted. This pairing is separate from the Easee Bluetooth PIN entered in
 the adapter settings and is limited to the charger whose advertised name exactly
 matches its configured serial number. The adapter re-establishes the bond when a
 restored charger configuration first connects; the operating-system bond itself
@@ -93,9 +97,13 @@ indicates that Bluetooth security is required. This is separate from the
 configured Easee PIN. Pairing establishes Bluetooth security; bonding means
 that the operating system persists the keys across reconnects and restarts.
 
-When exactly one charger is configured and disconnected, the built-in Admin
-user (js-controller 7.2.5 or newer, with authenticated Admin messaging) can use **Check Bluetooth bond** and **Pair saved Bluetooth charger** on
-**Advanced Bluetooth functions**. The second button requires confirmation. The
+When exactly one charger is configured and disconnected, an authenticated
+member of the ioBroker administrator group can use **Check Bluetooth bond**
+and **Pair saved Bluetooth charger** on **Advanced Bluetooth functions**.
+The second button requires confirmation. The adapter requires js-controller
+7.2.5 or newer to receive authenticated user information. With a gateway,
+enable persistent bonding in its settings
+(`enableBonding`, off by default) and use version 0.6.0 or newer. The
 adapter searches for a fresh advertisement with the configured serial number
 and either the Easee service UUID or company identifier 3118 (unpaired chargers
 may advertise only the latter), checks for a bond first, and preserves existing paired or
@@ -155,8 +163,9 @@ necessary local BlueZ permission. Never grant broad privileges to the adapter
 or enable pairing indefinitely. For maintainers, see the repository's
 [Bluetooth troubleshooting skill](../skills/easee-bluetooth-troubleshooting/SKILL.md).
 
-**Automatic** prefers an enabled gateway on the same ioBroker host. If none
-is enabled, on Linux it uses BlueZ D-Bus and falls back to **Raw HCI** if Noble cannot resolve `dbus-next`
+**Automatic** prefers an enabled gateway with a local controller on the same
+ioBroker host. Remote-only gateways are not selected automatically. If none
+is eligible, on Linux it uses BlueZ D-Bus and falls back to **Raw HCI** if Noble cannot resolve `dbus-next`
 and its HCI backend is available. On macOS and Windows, Automatic selects the
 platform binding; on FreeBSD it uses Raw HCI. Choose the binding in the adapter
 settings; `NOBLE_BINDINGS` environment overrides are not used. The adapter also
@@ -184,17 +193,15 @@ install and start a ble-gateway instance, then select **Via ble-gateway
 adapter** as the **Bluetooth connection method** on the **Advanced Bluetooth
 functions** tab and choose the **BLE gateway instance** (default
 `ble-gateway.0`). **Automatic** prefers the configured gateway if enabled on
-the same host, otherwise the enabled local gateway with the lowest instance number.
+the same host and using a local controller, otherwise the eligible gateway
+with the lowest instance number. Remote-only gateways remain available for
+explicit selection.
 A temporarily offline enabled gateway is awaited, not bypassed with direct Bluetooth.
-The **Preferred BLE gateway instance** selector is shown only when multiple local
+The **Preferred BLE gateway instance** selector is shown only when multiple eligible local
 gateways are enabled, and defaults to the first instance. The saved connection
-method remains Automatic; explicit transport settings do not change. Version
-0.2.0 is the minimum for the original protocol features. Older versions lack
-the ATT MTU request, ATT error reporting and notifications without CCCD that
-the first handshake with an Easee charger relies on (see the limits below).
-For chargers affected by incorrect service assignments or an empty GATT
-inventory, use a gateway version containing the encryption-request retry fix
-in [ble-gateway PR #77](https://github.com/ioBroker/ioBroker.ble-gateway/pull/77).
+method remains Automatic; explicit transport settings do not change. Use ble-gateway 0.5.1 or newer for reliable full GATT discovery,
+including the corrected encryption-request retry behavior. Persistent bonding
+requires ble-gateway 0.6.0 or newer with `enableBonding` enabled (off by default).
 
 With the gateway selected, the adapter opens no Bluetooth controller itself and
 loads neither Noble nor `dbus-next`. It asks the gateway for advertisements
@@ -209,8 +216,7 @@ An earlier targeted-discovery workaround is no longer needed with the
 corrected gateway: a gateway maintainer reproduced the shifted ATT responses in
 Noble when a pending request was repeated on encryption changes, and fixed
 retries to occur only after a rejected request. The selector-free connection
-succeeded in a Raspberry Pi hardware retest with Gateway PR #77 commit
-`44ebff6` and Easee 4.2.1 PR #155 base `80867fa`, with only the connection
+succeeded in a Raspberry Pi hardware retest with the gateway encryption-request retry fix (released in 0.5.1) and Easee 4.2.1 PR #155 base `80867fa`, with only the connection
 selectors removed. Other hardware and firmware combinations were not tested
 in that retest.
 The Bluetooth status shows whether the gateway instance
@@ -233,8 +239,10 @@ Limits of the gateway path:
   optional `gattBonding` feature, the adapter can request a scoped system bond
   before connecting to a freshly discovered local charger. The exact configured
   serial and Easee service or company ID must match. Existing bonds are retained;
-  the gateway may reject the request while local GATT connections are active.
-  The existing temporary-pairing setting also applies to this request. Older
+  if another local GATT connection makes bonding busy, the adapter continues
+  with ordinary GATT rather than exhausting connection attempts. The manual
+  pairing button still reports that the gateway is busy and can be retried
+  later. The existing temporary-pairing setting also applies to this request. Older
   gateways (including read-only `gattBondingStatus`) retain the existing GATT path;
   use direct BlueZ D-Bus to establish a persistent bond if required. The
   gateway's Raw HCI stack reacts to the

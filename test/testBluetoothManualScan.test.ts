@@ -378,6 +378,75 @@ describe("explicit Bluetooth bonding", () => {
       { error: "unauthorized" },
     ]);
   });
+  it("allows authenticated administrator-group members, denies other users and missing identity", async () => {
+    const { adapter } = createHarness();
+    const sendTo = sinon.stub();
+    const run = sinon.stub().resolves({ result: "bonded" });
+    Object.assign(adapter, {
+      sendTo,
+      runBluetoothBonding: run,
+      getForeignObjectAsync: sinon.stub().resolves({
+        type: "group",
+        common: { members: ["system.user.operator"] },
+      }),
+    });
+    for (const user of [
+      "system.user.operator",
+      "system.user.viewer",
+      undefined,
+    ]) {
+      adapter.onMessage({
+        command: "bluetoothBond",
+        from: "system.adapter.admin.0",
+        callback: { id: 1 },
+        user,
+        message: { confirm: true },
+      } as unknown as ioBroker.Message);
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    sinon.assert.calledOnce(run);
+    expect(sendTo.args.map((args) => args[2])).to.have.deep.members([
+      { result: "bonded" },
+      { error: "unauthorized" },
+      { error: "unauthorized" },
+    ]);
+  });
+
+  it("does not automatically select a local gateway without a local controller", async () => {
+    const { adapter } = createHarness();
+    const select = adapter as unknown as {
+      selectBluetoothGateway(): Promise<string | null>;
+    };
+    Object.assign(adapter, {
+      namespace: "easee.0",
+      config: {
+        bluetoothBinding: "auto",
+        autoGatewayInstance: "ble-gateway.0",
+      },
+      getForeignObjectAsync: sinon
+        .stub()
+        .resolves({ type: "instance", common: { host: "local" } }),
+      getObjectViewAsync: sinon.stub().resolves({
+        rows: [
+          {
+            id: "system.adapter.ble-gateway.0",
+            value: {
+              common: { host: "local", enabled: true },
+              native: { hciDevice: "none" },
+            },
+          },
+          {
+            id: "system.adapter.ble-gateway.1",
+            value: {
+              common: { host: "local", enabled: true },
+              native: { hciDevice: "0" },
+            },
+          },
+        ],
+      }),
+    });
+    expect(await select.selectBluetoothGateway()).to.equal("ble-gateway.1");
+  });
 });
 
 describe("manual Bluetooth search", () => {
@@ -413,15 +482,22 @@ describe("manual Bluetooth search", () => {
       number: number,
       host = "local",
       enabled = true,
-    ): { _id: string; common: { host: string; enabled: boolean } } => ({
+      hciDevice = "0",
+    ): {
+      _id: string;
+      common: { host: string; enabled: boolean };
+      native: { hciDevice: string };
+    } => ({
       _id: `system.adapter.ble-gateway.${number}`,
       common: { host, enabled },
+      native: { hciDevice },
     });
     const getAdapterInstances = sinon.stub();
     const socket = { getAdapterInstances };
     getAdapterInstances.resolves([
       instance(0, "remote"),
       instance(1, "local", false),
+      instance(3, "local", true, "none"),
     ]);
     expect(await hidden(data, socket, common)).to.equal(true);
     getAdapterInstances.resolves([instance(0, "remote"), instance(2)]);

@@ -55,6 +55,7 @@ type NobleDbusConnectCancellation = {
   restoreConnectGuard?: () => void;
 };
 type NobleDbusBindingsInternals = {
+  _adapterPath?: string | null;
   _connect?: (id: string) => Promise<void>;
   _devices?: Map<string, NobleDbusDeviceInternals>;
   _disconnect?: (id: string) => Promise<void>;
@@ -300,86 +301,6 @@ function unwrapDbusValue(value: unknown): unknown {
   return value;
 }
 
-/**
- * Pairs the connected BlueZ device before its first authenticated hello write.
- *
- * @param address The BlueZ device address associated with the connected peripheral.
- * @param timers Adapter-owned timer API.
- * @param timeoutMs Maximum time allowed for D-Bus discovery and pairing.
- * @param busFactory Creates the system bus used to call BlueZ.
- * @param scannerClosed Signal aborted when scanner closure cancels pairing.
- */
-export async function pairBluezDevice(
-  address: string,
-  timers: BluetoothTimerApi,
-  timeoutMs = BLUEZ_PAIR_TIMEOUT_MS,
-  busFactory: () => MessageBus = systemBus,
-  scannerClosed?: AbortSignal,
-): Promise<void> {
-  validateTimeoutMs(timeoutMs, "BlueZ pairing timeout");
-  const assertPairingActive = (): void => {
-    if (scannerClosed?.aborted) {
-      throw new Error("BLE scanner is closed");
-    }
-  };
-  assertPairingActive();
-  const bus = busFactory();
-  bus.on("error", () => undefined);
-  const timeoutMessage = `BlueZ pairing timed out after ${timeoutMs} ms`;
-  const operation = (async () => {
-    const root = await bus.getProxyObject(BLUEZ_SERVICE, "/");
-    const objectManager = root.getInterface(BLUEZ_OBJECT_MANAGER_INTERFACE);
-    const objects = (await objectManager.GetManagedObjects()) as Record<
-      string,
-      Record<string, Record<string, unknown>>
-    >;
-    const normalizedAddress = address.toUpperCase();
-    const deviceEntry = Object.entries(objects).find(([, interfaces]) => {
-      const properties = interfaces[BLUEZ_DEVICE_INTERFACE];
-      return (
-        String(unwrapDbusValue(properties?.Address)).toUpperCase() ===
-        normalizedAddress
-      );
-    });
-    if (!deviceEntry) {
-      throw new Error(
-        "BlueZ Device1 entry for the connected charger was not found",
-      );
-    }
-    const [devicePath, interfaces] = deviceEntry;
-    if (unwrapDbusValue(interfaces[BLUEZ_DEVICE_INTERFACE]?.Paired) === true) {
-      return;
-    }
-    const deviceObject = await bus.getProxyObject(BLUEZ_SERVICE, devicePath);
-    const device = deviceObject.getInterface(BLUEZ_DEVICE_INTERFACE);
-    assertPairingActive();
-    await device.Pair();
-  })();
-
-  try {
-    await withTimeout(
-      operation,
-      timeoutMs,
-      timeoutMessage,
-      timers,
-      scannerClosed,
-      "BLE scanner is closed",
-    );
-  } catch (error) {
-    if (error instanceof Error && error.message === timeoutMessage) {
-      throw error;
-    }
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`BlueZ pairing failed: ${reason}`, { cause: error });
-  } finally {
-    try {
-      bus.disconnect();
-    } catch {
-      // BlueZ may already have closed the system-bus connection.
-    }
-  }
-}
-
 /** BlueZ pairing using an application-scoped agent, never the default agent. */
 export async function inspectOrBondBluezCharger(
   address: string,
@@ -390,6 +311,7 @@ export async function inspectOrBondBluezCharger(
   scannerClosed?: AbortSignal,
   options: {
     readonly connectedLink?: boolean;
+    readonly adapterPath?: string;
     readonly allowLegacyStatus?: boolean;
     readonly disconnectAfterPair?: boolean;
     readonly allowTemporaryPairable?: boolean;
@@ -418,7 +340,7 @@ export async function inspectOrBondBluezCharger(
       string,
       Record<string, Record<string, unknown>>
     >;
-    const matches = Object.entries(objects).filter(([, interfaces]) => {
+    let matches = Object.entries(objects).filter(([, interfaces]) => {
       const props = interfaces[BLUEZ_DEVICE_INTERFACE];
       return (
         unwrapDbusValue(props?.Name) === serial &&
@@ -426,6 +348,28 @@ export async function inspectOrBondBluezCharger(
           address.toUpperCase()
       );
     });
+    // A BlueZ Device1 belongs to a particular controller. Use the same
+    // controller as Noble when known; otherwise select only an unambiguous
+    // connected or previously bonded device. Never pair an arbitrary match.
+    if (options.adapterPath) {
+      matches = matches.filter(([path]) =>
+        path.startsWith(`${options.adapterPath}/`),
+      );
+    } else if (matches.length > 1) {
+      const connected = matches.filter(
+        ([, entry]) =>
+          unwrapDbusValue(entry[BLUEZ_DEVICE_INTERFACE].Connected) === true,
+      );
+      const bonded = matches.filter(
+        ([, entry]) =>
+          unwrapDbusValue(entry[BLUEZ_DEVICE_INTERFACE].Bonded) === true,
+      );
+      if (options.connectedLink && connected.length === 1) {
+        matches = connected;
+      } else if (!options.connectedLink && bonded.length === 1) {
+        matches = bonded;
+      }
+    }
     if (matches.length !== 1) {
       throw new Error("No unique verified BlueZ charger");
     }
@@ -1759,7 +1703,9 @@ export class NobleBluetoothScanner implements NobleBluetoothScannerInterfaces {
         !hasEaseeManufacturerId(peripheral)) ||
       !/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(peripheral.address)
     ) {
-      throw new Error("No verified charger advertisement");
+      throw Object.assign(new Error("No verified charger advertisement"), {
+        code: "BONDING_UNAVAILABLE",
+      });
     }
     return inspectOrBondBluezCharger(
       peripheral.address,
@@ -1769,11 +1715,71 @@ export class NobleBluetoothScanner implements NobleBluetoothScannerInterfaces {
       this.bluezBusFactory,
       this.closeController.signal,
       {
+        adapterPath: this.bluezAdapterPath(),
         allowLegacyStatus,
         disconnectAfterPair: pair,
         allowTemporaryPairable,
       },
     );
+  }
+
+  /**
+   * Prepare a persistent bond if there is sufficient evidence, otherwise
+   * retain the ordinary GATT connection path without attempting pairing.
+   */
+  async prepareBonding(
+    candidate: BluetoothCandidate,
+    allowTemporaryPairable: boolean,
+    hasRunningLocalGateway: () => Promise<boolean>,
+  ): Promise<boolean> {
+    let status: BluetoothBondingStatus;
+    try {
+      status = await this.getBondingStatus(candidate, false, true);
+    } catch (error) {
+      // A name alone is not sufficient proof to initiate OS-level pairing.
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "BONDING_UNAVAILABLE"
+      ) {
+        this.diagnosticLogger?.debug(
+          "Persistent BlueZ bonding unavailable; retaining GATT connection path",
+        );
+        return false;
+      }
+      throw error;
+    }
+    if (status.paired || status.bonded) {
+      return false;
+    }
+    // Never compete with a running local gateway for the Bluetooth controller.
+    if (await hasRunningLocalGateway()) {
+      throw Object.assign(
+        new Error(
+          "A local BLE gateway is running; stop it before direct BlueZ pairing",
+        ),
+        { code: "BONDING_BUSY" },
+      );
+    }
+    const result = await this.getBondingStatus(
+      candidate,
+      true,
+      true,
+      allowTemporaryPairable,
+    );
+    if (!result.paired && !result.bonded) {
+      throw new Error("BlueZ did not complete pairing");
+    }
+    return true;
+  }
+
+  private bluezAdapterPath(): string | undefined {
+    const path = (this.noble as NobleWithDbusBindingsInternals)._bindings
+      ?._adapterPath;
+    return typeof path === "string" && /^\/org\/bluez\/hci\d+$/.test(path)
+      ? path
+      : undefined;
   }
 
   /** Returns Noble's current local adapter state without starting a scan. */
@@ -2296,7 +2302,7 @@ export class NobleBluetoothScanner implements NobleBluetoothScannerInterfaces {
                   this.timers,
                   this.bluezBusFactory,
                   this.closeController.signal,
-                  { connectedLink: true },
+                  { connectedLink: true, adapterPath: this.bluezAdapterPath() },
                 );
                 if (!status.paired && !status.bonded) {
                   throw new Error("BlueZ did not complete pairing");

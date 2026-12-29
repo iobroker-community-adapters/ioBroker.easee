@@ -1492,37 +1492,12 @@ class Easee extends Adapter {
         ...(scanner instanceof NobleBluetoothScanner &&
         scanner.getBinding() === "dbus"
           ? {
-              prepareBonding: async (
-                candidate: BluetoothCandidate,
-              ): Promise<boolean> => {
-                const status = await scanner.getBondingStatus(
+              prepareBonding: (candidate: BluetoothCandidate) =>
+                scanner.prepareBonding(
                   candidate,
-                  false,
-                  true,
-                );
-                if (status.paired || status.bonded) {
-                  return false;
-                }
-                // Pair only before this adapter connects and never compete with a running local Gateway.
-                if (await this.hasRunningLocalBluetoothGateway()) {
-                  throw Object.assign(
-                    new Error(
-                      "A local BLE gateway is running; stop it before direct BlueZ pairing",
-                    ),
-                    { code: "BONDING_BUSY" },
-                  );
-                }
-                const result = await scanner.getBondingStatus(
-                  candidate,
-                  true,
-                  true,
                   this.config.temporarilyAllowPairable !== false,
-                );
-                if (!result.paired && !result.bonded) {
-                  throw new Error("BlueZ did not complete pairing");
-                }
-                return true;
-              },
+                  () => this.hasRunningLocalBluetoothGateway(),
+                ),
             }
           : {}),
         // The gateway runs the connects of all its clients one after the other.
@@ -1621,7 +1596,10 @@ class Easee extends Adapter {
         (row) =>
           /^system\.adapter\.ble-gateway\.\d+$/.test(row.id) &&
           row.value.common.host === host &&
-          row.value.common.enabled,
+          row.value.common.enabled &&
+          String(row.value.native?.hciDevice ?? "")
+            .trim()
+            .toLowerCase() !== "none",
       )
       .map((row) => row.id.slice("system.adapter.".length))
       .sort((a, b) => Number(a.split(".")[1]) - Number(b.split(".")[1]));
@@ -1642,6 +1620,9 @@ class Easee extends Adapter {
     for (const row of gateways.rows) {
       if (
         row.value.common.host === host &&
+        String(row.value.native?.hciDevice ?? "")
+          .trim()
+          .toLowerCase() !== "none" &&
         (await this.getForeignStateAsync(`${row.id}.alive`))?.val === true
       ) {
         return true;
@@ -1903,7 +1884,8 @@ class Easee extends Adapter {
       const pair = message.command === "bluetoothBond";
       if (
         !/^system\.adapter\.admin\.\d+$/.test(message.from) ||
-        message.user !== "system.user.admin" ||
+        typeof message.user !== "string" ||
+        !message.user ||
         (pair && message.message?.confirm !== true)
       ) {
         this.sendTo(
@@ -1914,7 +1896,12 @@ class Easee extends Adapter {
         );
         return;
       }
-      void this.runBluetoothBonding(pair)
+      void this.isBluetoothBondingAdministrator(message.user)
+        .then((authorized) =>
+          authorized
+            ? this.runBluetoothBonding(pair)
+            : { error: "unauthorized" },
+        )
         .then((result) =>
           this.sendTo(message.from, message.command, result, message.callback),
         )
@@ -1944,6 +1931,28 @@ class Easee extends Adapter {
             message.callback,
           );
         });
+    }
+  }
+
+  private async isBluetoothBondingAdministrator(
+    user: string,
+  ): Promise<boolean> {
+    if (user === "system.user.admin") {
+      return true;
+    }
+    if (!user.startsWith("system.user.")) {
+      return false;
+    }
+    try {
+      const group = await this.getForeignObjectAsync(
+        "system.group.administrator",
+      );
+      return (
+        group?.type === "group" &&
+        group.common.members.includes(user as ioBroker.ObjectIDs.User)
+      );
+    } catch {
+      return false;
     }
   }
 

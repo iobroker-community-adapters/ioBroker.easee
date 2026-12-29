@@ -726,11 +726,10 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
       this.devices.clear();
       const discovered = new Map<string, BluetoothCandidate>();
       const onPacket = (packet: BleGatewayPacket): void => {
-        if (
-          cancellation.signal.aborted ||
-          (options?.requireFreshAdvertisement &&
-            (packet.ts < deadline - timeoutMs || packet.ts > Date.now() + 1000))
-        ) {
+        // Each discovery registers new subscription IDs; the gateway forwards
+        // live advertisements, not a replay of its device cache. Its wall clock
+        // may differ from ours, so track freshness by local reception time.
+        if (cancellation.signal.aborted) {
           return;
         }
         const name = packet.localName;
@@ -768,16 +767,13 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
           packet.radio === "local" &&
           name &&
           connectable !== false &&
-          (matchesService || matchesManufacturer) &&
-          Number.isFinite(packet.ts) &&
-          packet.ts >= deadline - timeoutMs &&
-          packet.ts <= Date.now() + 1000;
+          (matchesService || matchesManufacturer);
         this.devices.set(address, {
           address,
           ...(name ? { name } : {}),
           ...(connectable === undefined ? {} : { connectable }),
           ...(verified
-            ? { pairingName: name, pairingSeenAt: packet.ts }
+            ? { pairingName: name, pairingSeenAt: Date.now() }
             : previous?.pairingName
               ? {
                   pairingName: previous.pairingName,
@@ -928,15 +924,16 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
       );
     } catch (error) {
       // A gateway may have the API but no usable BlueZ system service on this
-      // host. Keep legacy GATT available, unlike a failed or busy pairing.
+      // host, or another adapter may own an active GATT link. Keep the
+      // normal GATT path available without claiming a persistent bond.
       if (
         error &&
         typeof error === "object" &&
         "code" in error &&
-        error.code === "BONDING_UNAVAILABLE"
+        (error.code === "BONDING_UNAVAILABLE" || error.code === "BONDING_BUSY")
       ) {
         this.diagnosticLogger?.debug(
-          "Persistent gateway bonding unavailable; retaining GATT connection path",
+          "Persistent gateway bonding unavailable or busy; retaining GATT connection path",
         );
         return false;
       }
@@ -1021,7 +1018,7 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
           ? { confirm: true, name: device.pairingName, allowTemporaryPairable }
           : {}),
       },
-      pair ? 120000 : 10000,
+      pair ? 150000 : 10000,
     );
     if (
       result?.ok !== true ||

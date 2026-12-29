@@ -613,7 +613,7 @@ describe("ble-gateway Bluetooth transport", () => {
       expect(
         harness.gateway.sent.find((item) => item.command === "gattBond")
           ?.timeout,
-      ).to.be.greaterThan(120000);
+      ).to.be.at.least(150000);
       expect(harness.gateway.commands("gattBondingStatus")).to.deep.equal([]);
       harness.gateway.handlers.set("gattBond", () => ({
         ok: true,
@@ -662,6 +662,40 @@ describe("ble-gateway Bluetooth transport", () => {
         );
       }
       expect(harness.gateway.commands("gattBond")).to.deep.equal([]);
+    });
+
+    it("uses local reception time for bonding even when the gateway clock differs", async () => {
+      for (const offset of [-10000, 2000]) {
+        const harness = await createHarness();
+        harness.gateway.handlers.set("getStatus", () => ({
+          features: ["gattBonding"],
+        }));
+        harness.gateway.handlers.set("gattBond", () => ({
+          ok: true,
+          paired: true,
+          bonded: true,
+          newlyBonded: true,
+        }));
+        const discovery = harness.scanner.discover(BLUETOOTH_SERVICE_UUID, 80, {
+          requireFreshAdvertisement: true,
+        });
+        await waitFor(
+          () => harness.gateway.commands("subscribe").length === 1,
+          "subscription",
+        );
+        const [service] = harness.gateway.commands("subscribe");
+        pushPacket(harness, service.subscriptionId, {
+          address: "AA:BB:CC:DD:EE:01",
+          localName: "EH123456",
+          serviceUuids: [SERVICE],
+          ts: Date.now() + offset,
+        });
+        const candidates = await discovery;
+        expect(candidates).to.have.length(1);
+        expect(
+          await harness.scanner.prepareBonding(candidates[0], true),
+        ).to.equal(true);
+      }
     });
 
     it("accepts a fresh local company-ID advertisement without service UUID", async () => {
@@ -724,8 +758,15 @@ describe("ble-gateway Bluetooth transport", () => {
         error: "Local controller busy",
         code: "BONDING_BUSY",
       }));
+      expect(await harness.scanner.prepareBonding(candidate, true)).to.equal(
+        false,
+      );
+      answerGattConnect(harness.gateway);
+      const link = await harness.scanner.connect(candidate);
+      await link.disconnect();
+      // The explicit pairing action must still report the busy error.
       const error = await expectRejected(
-        harness.scanner.prepareBonding(candidate, true),
+        harness.scanner.getBondingStatus(candidate, true),
         "busy",
       );
       expect(error).to.have.property("code", "BONDING_BUSY");

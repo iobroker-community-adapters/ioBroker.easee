@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Bluetooth-koppeling wordt gecontroleerd. Even geduld.",
     "Pairing requires an authenticated administrator and confirmation.": "Koppelen vereist een geauthenticeerde beheerder en bevestiging.",
     "Bonding requires exactly one saved charger.": "Koppelen vereist precies één opgeslagen lader.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Permanente koppeling is niet beschikbaar. Raadpleeg de Bluetooth-handleiding.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Permanente koppeling is niet beschikbaar. Gebruik voor de BLE-gateway versie 0.6.0 of hoger en schakel koppeling in de instellingen in. Raadpleeg de Bluetooth-handleiding.",
     "No unique nearby Easee charger matched the saved serial number.": "Geen unieke Easee-lader in de buurt komt overeen met het opgeslagen serienummer.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Bluetooth-koppeling is uitgeschakeld op deze host. Zie de Bluetooth-handleiding.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Bluetooth-koppeling mislukt. Raadpleeg de Bluetooth-handleiding.",

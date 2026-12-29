@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Sprawdzanie powiązania Bluetooth. Proszę czekać.",
     "Pairing requires an authenticated administrator and confirmation.": "Parowanie wymaga uwierzytelnionego administratora i potwierdzenia.",
     "Bonding requires exactly one saved charger.": "Parowanie wymaga dokładnie jednej zapisanej ładowarki.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Trwałe powiązanie jest niedostępne. Zobacz instrukcję Bluetooth.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Trwałe parowanie jest niedostępne. W przypadku bramy BLE użyj wersji 0.6.0 lub nowszej i włącz parowanie w jej ustawieniach. Zobacz instrukcję Bluetooth.",
     "No unique nearby Easee charger matched the saved serial number.": "Nie znaleziono jednej ładowarki Easee w pobliżu zgodnej z zapisanym numerem seryjnym.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Parowanie Bluetooth jest wyłączone na tym hoście. Zobacz przewodnik Bluetooth.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Parowanie Bluetooth nie powiodło się. Zobacz instrukcję Bluetooth.",

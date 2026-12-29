@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Bluetooth-Kopplung wird geprüft. Bitte warten.",
     "Pairing requires an authenticated administrator and confirmation.": "Zum Koppeln sind ein authentifizierter Administrator und eine Bestätigung erforderlich.",
     "Bonding requires exactly one saved charger.": "Für die Kopplung muss genau eine Wallbox gespeichert sein.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Dauerhafte Kopplung ist nicht verfügbar. Siehe Bluetooth-Anleitung.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Dauerhafte Kopplung ist nicht verfügbar. Beim BLE-Gateway Version 0.6.0 oder neuer verwenden und Bonding in dessen Einstellungen aktivieren. Siehe Bluetooth-Anleitung.",
     "No unique nearby Easee charger matched the saved serial number.": "Keine eindeutige Easee-Wallbox in der Nähe mit passender gespeicherter Seriennummer gefunden.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Bluetooth-Kopplung ist auf diesem Host deaktiviert. Siehe Bluetooth-Anleitung.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Bluetooth-Kopplung fehlgeschlagen. Siehe Bluetooth-Anleitung.",

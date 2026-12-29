@@ -124,7 +124,7 @@
     "Checking Bluetooth bonding. Please wait.": "Перевірка прив’язки Bluetooth. Зачекайте.",
     "Pairing requires an authenticated administrator and confirmation.": "Для сполучення потрібні підтвердження та авторизація адміністратора.",
     "Bonding requires exactly one saved charger.": "Для сполучення потрібна рівно одна збережена зарядна станція.",
-    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Постійна прив’язка недоступна. Див. посібник Bluetooth.",
+    "Persistent bonding is unavailable. Follow the Bluetooth guide.": "Постійне сполучення недоступне. Для BLE-шлюзу використовуйте версію 0.6.0 або новішу та увімкніть сполучення в його налаштуваннях. Див. посібник Bluetooth.",
     "No unique nearby Easee charger matched the saved serial number.": "Не знайдено єдиної станції Easee поблизу зі збереженим серійним номером.",
     "Bluetooth pairing is disabled on this host. See the Bluetooth guide.": "Сполучення Bluetooth вимкнено на цьому хості. Див. посібник Bluetooth.",
     "Bluetooth bonding failed. Follow the Bluetooth guide.": "Не вдалося виконати сполучення Bluetooth. Див. посібник Bluetooth.",
