@@ -32,9 +32,9 @@
 //   an ATT MTU of at least 333. The adapter's own Raw HCI binding requests 333
 //   (noble-hci-mtu-workaround.ts), and so does this transport
 //   (`gattConnect { mtu: 333 }`). ble-gateway 0.2.0 and newer uses the smaller
-//   of 333 and the charger's MTU and reports it; with less than 333 the HELLO
-//   goes out as a long write (prepared writes), and a charger that rejects
-//   those fails the write at once with its ATT error. Older gateways ignore the
+//   of 333 and the charger's MTU and reports it. If the reported MTU is too
+//   small, reconnect once before attempting HELLO; reject a second insufficient
+//   MTU rather than initiating a prepared write. Older gateways ignore the
 //   request: they connect with Noble's default of 256 and take the charger's MTU
 //   even when it is larger, so the HELLO may go out as one PDU larger than the
 //   link allows, and a rejected long write only times out.
@@ -1170,16 +1170,45 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
     }
   }
 
-  // gattConnect, tried once more when the controller lost the link while
-  // setting it up (HCI 0x02 / 0x3E).
+  // One bounded retry for a transient HCI error or a reported MTU too small
+  // for the first 330-byte HELLO. Legacy gateways that omit MTU stay compatible.
   private async openConnection(address: string): Promise<BleGattConnection> {
     const startedAt = Date.now();
-    try {
-      return await this.gattConnect(address);
-    } catch (error) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let connection: BleGattConnection;
+      try {
+        connection = await this.gattConnect(address);
+      } catch (error) {
+        if (
+          attempt !== 0 ||
+          this.closed ||
+          !RETRYABLE_CONNECT_ERROR.test(errorText(error)) ||
+          Date.now() - startedAt > CONNECT_RETRY_WITHIN_MS
+        ) {
+          throw error;
+        }
+        logBluetoothDiagnostic(
+          this.diagnosticLogger,
+          "transport.link_connect",
+          "retry",
+          { durationMs: Date.now() - startedAt, error },
+        );
+        await this.delay(this.connectRetryDelayMs);
+        continue;
+      }
+      if (!connection.mtuReported || connection.mtu >= REQUESTED_ATT_MTU) {
+        return connection;
+      }
+      const error = new Error(
+        `BLE gateway negotiated ATT MTU ${connection.mtu}; Easee requires ${REQUESTED_ATT_MTU} for its HELLO`,
+      );
+      await withBluetoothTeardownTimeout(
+        connection.disconnect(),
+        "ble-gateway disconnect after insufficient MTU",
+      );
       if (
+        attempt !== 0 ||
         this.closed ||
-        !RETRYABLE_CONNECT_ERROR.test(errorText(error)) ||
         Date.now() - startedAt > CONNECT_RETRY_WITHIN_MS
       ) {
         throw error;
@@ -1188,11 +1217,14 @@ export class BleGatewayBluetoothScanner implements BleGatewayScannerInterfaces {
         this.diagnosticLogger,
         "transport.link_connect",
         "retry",
-        { durationMs: Date.now() - startedAt, error },
+        {
+          durationMs: Date.now() - startedAt,
+          fields: { mtu: connection.mtu, requiredMtu: REQUESTED_ATT_MTU },
+        },
       );
+      await this.delay(this.connectRetryDelayMs);
     }
-    await this.delay(this.connectRetryDelayMs);
-    return this.gattConnect(address);
+    throw new Error("BLE gateway connection retry exhausted");
   }
 
   private gattConnect(address: string): Promise<BleGattConnection> {

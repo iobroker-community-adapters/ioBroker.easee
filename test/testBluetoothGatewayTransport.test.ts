@@ -884,6 +884,108 @@ describe("ble-gateway Bluetooth transport", () => {
       expect(harness.gateway.commands("gattConnect")).to.have.length(2);
     });
 
+    it("closes a too-small MTU link before retrying and uses the new MTU 333 link", async () => {
+      const harness = await createHarness();
+      const candidate = await discoverCharger(harness);
+      let attempts = 0;
+      harness.gateway.handlers.set("gattConnect", (message) => {
+        attempts++;
+        if (attempts === 2) {
+          expect(harness.gateway.commands("gattDisconnect")).to.deep.equal([
+            { connectionId: "low" },
+          ]);
+        }
+        return {
+          connectionId: attempts === 1 ? "low" : "good",
+          address: message.address,
+          characteristics: easeeCharacteristics(),
+          mtu: attempts === 1 ? 256 : 333,
+        };
+      });
+      const link = await harness.scanner.connect(candidate);
+      expect(attempts).to.equal(2);
+      expect(harness.gateway.commands("gattWrite")).to.deep.equal([]);
+      await link.disconnect();
+      expect(harness.gateway.commands("gattDisconnect")).to.deep.equal([
+        { connectionId: "low" },
+        { connectionId: "good" },
+      ]);
+    });
+
+    it("rejects once the single retry still negotiates an insufficient MTU", async () => {
+      const harness = await createHarness();
+      const candidate = await discoverCharger(harness);
+      let attempts = 0;
+      harness.gateway.handlers.set("gattConnect", (message) => ({
+        connectionId: `low${++attempts}`,
+        address: message.address,
+        characteristics: easeeCharacteristics(),
+        mtu: 256,
+      }));
+      await expectRejected(
+        harness.scanner.connect(candidate),
+        "ATT MTU 256; Easee requires 333",
+      );
+      expect(attempts).to.equal(2);
+      expect(harness.gateway.commands("gattDisconnect")).to.deep.equal([
+        { connectionId: "low1" },
+        { connectionId: "low2" },
+      ]);
+      expect(harness.gateway.commands("gattWrite")).to.deep.equal([]);
+    });
+
+    it("distinguishes an explicitly reported MTU 23 from the legacy fallback", async () => {
+      const harness = await createHarness();
+      const candidate = await discoverCharger(harness);
+      let attempts = 0;
+      harness.gateway.handlers.set("gattConnect", (message) => ({
+        connectionId: `link${++attempts}`,
+        address: message.address,
+        characteristics: easeeCharacteristics(),
+        mtu: attempts === 1 ? 23 : 333,
+      }));
+      const link = await harness.scanner.connect(candidate);
+      expect(attempts).to.equal(2);
+      expect(harness.gateway.commands("gattDisconnect")).to.deep.equal([
+        { connectionId: "link1" },
+      ]);
+      await link.disconnect();
+    });
+
+    it("accepts a legacy gateway that does not report MTU without retrying", async () => {
+      const harness = await createHarness();
+      const candidate = await discoverCharger(harness);
+      answerGattConnect(harness.gateway, "legacy");
+      const link = await harness.scanner.connect(candidate);
+      expect(harness.gateway.commands("gattConnect")).to.have.length(1);
+      await link.disconnect();
+    });
+
+    it("uses one retry budget for transient HCI errors and low MTU combined", async () => {
+      const harness = await createHarness();
+      const candidate = await discoverCharger(harness);
+      let attempts = 0;
+      harness.gateway.handlers.set("gattConnect", (message) => {
+        attempts++;
+        return attempts === 1
+          ? { error: "Connection Failed to be Established" }
+          : {
+              connectionId: "low",
+              address: message.address,
+              characteristics: easeeCharacteristics(),
+              mtu: 256,
+            };
+      });
+      await expectRejected(
+        harness.scanner.connect(candidate),
+        "ATT MTU 256; Easee requires 333",
+      );
+      expect(attempts).to.equal(2);
+      expect(harness.gateway.commands("gattDisconnect")).to.deep.equal([
+        { connectionId: "low" },
+      ]);
+    });
+
     it("does not retry other connect errors", async () => {
       const harness = await createHarness();
       const candidate = await discoverCharger(harness);

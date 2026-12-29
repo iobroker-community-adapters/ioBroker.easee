@@ -285,6 +285,8 @@ export class BleGattConnection {
      * `mtu - 3` bytes. 23 if the gateway is older than 0.2.0 and did not report it.
      */
     public readonly mtu: number;
+    /** Whether the gateway reported the negotiated MTU rather than using the legacy fallback. */
+    public readonly mtuReported: boolean;
     /** Who connected: "local" (the gateway's own controller) or the id of a remote radio. */
     public readonly radio: string;
     private readonly client: BleGatewayClient;
@@ -298,7 +300,7 @@ export class BleGattConnection {
         id: string,
         address: string,
         characteristics: BleGattCharacteristic[],
-        mtu = 23,
+        mtu?: number,
         radio = 'local',
     ) {
         this.client = client;
@@ -306,7 +308,8 @@ export class BleGattConnection {
         this.id = id;
         this.address = address;
         this.characteristics = characteristics;
-        this.mtu = mtu;
+        this.mtu = mtu ?? 23;
+        this.mtuReported = mtu !== undefined;
     }
 
     public isOpen(): boolean {
@@ -667,7 +670,7 @@ export class BleGatewayClient {
             r.connectionId,
             r.address,
             r.characteristics || [],
-            r.mtu || 23,
+            r.mtu,
             r.radio || 'local',
         );
         this.gattConnections.set(conn.id, conn);

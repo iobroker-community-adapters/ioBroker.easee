@@ -18,6 +18,7 @@ interface ModuleLoader {
 
 const moduleLoader = Module as unknown as ModuleLoader;
 const originalLoad = moduleLoader._load;
+const mainModulePath = require.resolve("./src/main.ts");
 let nobleScannerFactoryOverride: (() => Promise<unknown>) | undefined;
 let credentialsGetterOverride:
   | ((adapter: unknown, id: string) => Promise<unknown>)
@@ -50,7 +51,7 @@ moduleLoader._load = function (
   const loaded = originalLoad.call(this, request, parent, isMain);
   if (
     request === "./lib/noble-bluetooth-transport.ts" &&
-    parent?.filename.endsWith("/main.ts")
+    parent?.filename === mainModulePath
   ) {
     const transport = loaded as {
       createNobleBluetoothScanner: () => Promise<unknown>;
@@ -59,7 +60,7 @@ moduleLoader._load = function (
       ...transport,
       createNobleBluetoothScanner: () =>
         nobleScannerFactoryOverride?.() ??
-        transport.createNobleBluetoothScanner(),
+        Promise.reject(new Error("Noble scanner test stub not configured")),
     };
   }
   return loaded;
@@ -282,6 +283,18 @@ describe("Bluetooth startup shutdown races", () => {
   afterEach(() => {
     nobleScannerFactoryOverride = undefined;
     sinon.restore();
+  });
+
+  it("never starts a real Bluetooth scanner when the test stub is missing", async () => {
+    const adapter = createBluetoothStartupHarness();
+
+    await adapter.startBluetooth();
+
+    expect(adapter.bluetoothScanner).to.equal(null);
+    expect(adapter.bluetoothClient).to.equal(null);
+    expect(JSON.stringify(adapter.log.error.args)).to.include(
+      "Noble scanner test stub not configured",
+    );
   });
 
   it("closes a scanner created after unload without starting the Bluetooth client", async () => {

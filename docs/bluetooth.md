@@ -250,9 +250,11 @@ Limits of the gateway path:
   only with an ATT MTU of at least 333. As with **Raw HCI**, the adapter
   requests an ATT MTU of 333 when it asks the gateway to connect. ble-gateway
   0.2.0 and newer uses the smaller of 333 and the charger's MTU and reports it
-  back; the adapter writes the negotiated MTU to the debug log. With less than
-  333 the handshake is sent as a long write, and if the charger rejects it, the
-  gateway reports the charger's ATT error at once. Older gateways ignore the
+  back; the adapter writes the negotiated MTU to the debug log. If a reported
+  MTU is below 333, the adapter closes that link and attempts one bounded
+  reconnect before the handshake. If the new link still reports too small an
+  MTU, the adapter reports the problem instead of attempting a prepared write.
+  Older gateways that do not report an MTU retain their previous behavior: they ignore the
   request, take the charger's MTU unclamped (so the handshake may be sent as
   an oversized write) and report a rejected write only as a timeout.
 - **Notifications.** A subscription enables notifications through the CCCD
